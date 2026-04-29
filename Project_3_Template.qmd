@@ -1,0 +1,24 @@
+---
+title: "Blog Post Title"
+format: pdf
+author: "Group Members: [Name 1] & [Name 2]"
+---
+
+
+
+
+
+
+
+
+# References/Sources
+
+* web link/document title
+
+* web link/document title
+
+* web link/document title
+
+* add more if needed
+
+
