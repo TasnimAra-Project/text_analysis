@@ -231,6 +231,48 @@ horoscope_tokens |>
 So what does the universe actually talk about? The top 12 words across all 12 signs combined were: love, energy, friends, home, enjoy, fun, planetary, exercise, mind and the word "don," a contraction fragment that slipped through the cleaning process.
 Notice anything? These are not Scorpio words. They are not Capricorn words. They are just horoscope words a generic, feel-good vocabulary shared equally by every single sign. The cosmos apparently has one playlist, and it is entirely soft pop. Love, energy, friends, fun. Repeat for all 12 signs. Repeat for 21,959 days. If Taylor Swift can write ten albums about love and still make them feel personal, maybe horoscopes are trying to do the same thing just with less melody and more “Mercury.”
 
+### Sentiment Analysis: Who Gets the Most Doom?
+After cleaning the horoscope text, we wanted to know something very important: does any zodiac sign actually get bad news, or does everyone just get the same warm little universe hug?
+So, we moved on to sentiment analysis measuring whether each sign’s horoscopes lean positive or negative. We used the AFINN lexicon, which assigns each word a numeric score from -5 for very negative words like “terrible” or “disaster” to +5 for very positive words like “outstanding” or “love.” We matched every token against AFINN and averaged the scores by sign, then also by sign and month to capture any time-based patterns.
+```{r, echo = FALSE}
+#install.packages("textdata")
+library(textdata)
+sentiment_monthly <- horoscope_tokens |>
+  inner_join(get_sentiments("afinn"), by = "word") |>
+  group_by(sign, month, month_num) |>
+  summarise(
+    mean_sentiment = round(mean(value), 3),
+    n_words        = n(),
+    .groups        = "drop"
+  ) |>
+  left_join(zodiac_meta, by = "sign") |>
+  mutate(
+    sign = factor(sign, levels = c(
+      "Aries","Leo","Sagittarius",    # Fire
+      "Taurus","Virgo","Capricorn",   # Earth
+      "Gemini","Libra","Aquarius",    # Air
+      "Cancer","Scorpio","Pisces"     # Water
+    ))
+  )
+
+# Overall per-sign sentiment
+sentiment_by_sign <- horoscope_tokens |>
+  inner_join(get_sentiments("afinn"), by = "word") |>
+  group_by(sign) |>
+  summarise(mean_sentiment = round(mean(value), 3), .groups = "drop") |>
+  left_join(zodiac_meta, by = "sign")
+
+sentiment_by_sign |> arrange(mean_sentiment)|>
+  kable(caption = "Mean sentiment analysis by sign")
+
+```
+
+The results are shown in the table above, ordered from most negative to most positive. And this is where the drama completely fails to arrive.
+Cancer came in last with a mean sentiment of 1.120, making it technically the least cheerful sign in the dataset. Leo came in first at 1.256, making it the most cosmically upbeat. The difference between the “saddest” sign and the “happiest” sign? 0.136 points. On a scale that runs from -5 to +5.
+To put that in perspective, that gap is so small it is basically the universe whispering instead of speaking. Cancer is not getting doom. Cancer is getting slightly less glitter on the same motivational sticker. Every single sign sits comfortably between 1.12 and 1.26 all solidly positive, all nearly identical, all receiving what can only be described as the emotional equivalent of a participation trophy from the universe.
+No sign gets warned of hardship. No sign gets told things will be genuinely difficult. The AFINN scores suggest that horoscopes, regardless of sign, are designed to make you feel vaguely good not amazing, not devastated, just emotionally moisturized enough to come back tomorrow.
+So if you were hoping astrology would expose one zodiac sign as cursed, sorry. The data says everyone is fine. Suspiciously fine. The cosmos, it turns out, has the emotional range of a motivational poster that says “You’ve got this” in cursive.
+
 ## TF-IDF: What Actually Makes Each Sign "Unique"?
 After all that sentiment analysis sunshine, we wanted to see if the actual words had any real personality. Maybe Scorpio gets darker, more intense vocabulary while Libra gets soft relationship language. Maybe Aries gets bold action words while Pisces gets poetry and tears.
 Basically, we wanted to know: if we removed the zodiac label, would the horoscope still have a personality, or would it just be a vague paragraph wearing sunglasses? That is where TF-IDF comes in. TF-IDF stands for Term Frequency-Inverse Document Frequency. In simple English, it finds words that show up a lot for one specific sign but rarely for the others. A high TF-IDF score means a word is actually distinctive to that sign almost like that sign’s linguistic fingerprint. A low score means the word is so common across all signs that it does not make the sign unique at all.
