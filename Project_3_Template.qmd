@@ -302,6 +302,97 @@ tfidf_signs |>
 We computed TF-IDF scores for every word across all 12 signs and pulled the top results. The findings were, to put it kindly, not great for astrology. The most uniquely “Aries” word in the entire dataset? “aries.” With a TF-IDF score of 0.0211 far higher than anything else. The second most unique Aries word was “refurnishing” at 0.0003. Third was “creeping.” Similarly, the most uniquely Taurus word was “taurus” at 0.0212, followed distantly by “gateway” and “placid.” Gemini’s top word? “gemini.” Followed by “gray” and “atmospheric.” The pattern is impossible to miss. The single most distinctive thing about each sign’s horoscope is that it sometimes says the sign’s own name. After that, the “unique” vocabulary drops to almost zero words so rare and random that they seem to show up by accident, like someone spilled a Scrabble bag into the horoscope app.
 In other words, the only thing that makes a Scorpio horoscope sound like a Scorpio horoscope is the word “Scorpio.” Remove the name, and you cannot tell which sign you are reading. So astrology’s personalization strategy is basically the same as serving the same soup in twelve different bowls. Technically different signs. Same cosmic broth.
 
+### Visualization 1: The Cosmic Mood Calendar
+The heatmap below shows the mean AFINN sentiment score for each of the 12 zodiac signs across every month of the year. Each cell represents the average emotional tone of all horoscopes written for that sign in that month green means more positive, coral means more negative, and beige means the universe shrugged.
+
+```{r, echo = FALSE}
+#| label: viz1-heatmap
+#| fig-width: 13
+#| fig-height: 7
+#| fig-cap: "Mean AFINN sentiment score per zodiac sign per month. Signs are grouped by element. Scores near zero = near-neutral language — which describes almost everything."
+
+ggplot(sentiment_monthly,
+       aes(x = month, y = sign, fill = mean_sentiment)) +
+
+  # Geom 1: main heatmap tiles
+  geom_tile(color = "white", linewidth = 0.5) +
+
+  # Geom 2: sentiment value labels inside tiles
+  geom_text(
+    aes(label = sprintf("%.2f", mean_sentiment),
+        color  = abs(mean_sentiment) > 0.2),
+    size = 2.8, fontface = "bold", show.legend = FALSE
+  ) +
+
+  # Geom 3: element group dividers
+  geom_hline(
+    yintercept = c(3.5, 6.5, 9.5),
+    color = "gray25", linewidth = 1, linetype = "dashed"
+  ) +
+
+  # FIX 1: November outlier annotation — draws reader's eye to the only real variation
+  annotate("rect",
+    xmin = 10.5, xmax = 11.5,
+    ymin = 0.5, ymax = 12.5,
+    fill = NA, color = "gray30", linewidth = 0.8, linetype = "solid"
+  ) +
+  annotate("text",
+    x = 11, y = 13,
+    label = "Most variation\nthis month",
+    size = 2.6, color = "gray30", fontface = "italic",
+    hjust = 0.5, vjust = 0
+  ) +
+
+  # Color scale: diverging from negative (coral) to positive (teal)
+  scale_fill_gradient2(
+    low      = "#993C1D",
+    mid      = "#F1EFE8",
+    high     = "#085041",
+    midpoint = 0,
+    limits   = c(-0.5, 1.6),       # FIX 2: upper limit raised to actual data max (~1.54)
+    oob      = scales::squish,
+    name     = "Mean AFINN sentiment",
+    breaks   = c(-0.4, 0, 0.8, 1.54),          # FIX 2: breaks reflect actual data range
+    labels   = c("−0.4", "0 (neutral)", "0.8", "1.54 (max)")
+  ) +
+
+  scale_color_manual(values = c("TRUE" = "gray10", "FALSE" = "gray55")) +
+
+  # FIX 3: element labels use Inf instead of magic number 13.2
+  annotate("text", x = Inf, y = 2,  label = "FIRE",
+           color = "#D85A30", fontface = "bold", size = 3.2, hjust = -0.3) +
+  annotate("text", x = Inf, y = 5,  label = "EARTH",
+           color = "#3B6D11", fontface = "bold", size = 3.2, hjust = -0.3) +
+  annotate("text", x = Inf, y = 8,  label = "AIR",
+           color = "#534AB7", fontface = "bold", size = 3.2, hjust = -0.3) +
+  annotate("text", x = Inf, y = 11, label = "WATER",
+           color = "#185FA5", fontface = "bold", size = 3.2, hjust = -0.3) +
+
+  scale_x_discrete(expand = expansion(add = c(0.5, 1.8))) +
+  coord_cartesian(clip = "off") +
+
+  labs(
+    title    = "The Cosmic Mood Calendar",
+    subtitle = "Mean sentiment score per zodiac sign per month — grouped by element.\nScores cluster between 1.0 and 1.4 across all signs and months — the cosmos, apparently, is relentlessly mild.",
+    x        = NULL,
+    y        = NULL,
+    caption  = "Source: Daily Horoscopes Dataset (Kaggle) | Sentiment: AFINN Lexicon | Analysis: Your Names"
+  ) +
+
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title       = element_text(face = "bold", size = 18, margin = margin(b = 4)),
+    plot.subtitle    = element_text(size = 11, color = "gray40", margin = margin(b = 10)),
+    plot.caption     = element_text(size = 9,  color = "gray50", margin = margin(t = 10)),
+    axis.text.y      = element_text(size = 11, face = "bold"),
+    axis.text.x      = element_text(size = 10),
+    legend.position  = "bottom",
+    legend.key.width = unit(2.2, "cm"),
+    legend.title     = element_text(size = 10),
+    panel.grid       = element_blank(),
+    plot.margin      = margin(10, 70, 10, 10)
+  )
+```
 
 
 
