@@ -401,6 +401,28 @@ Almost every single tile sits between 1.0 and 1.4 on the AFINN scale. The entire
 The one genuinely interesting moment in the entire calendar is November which we highlighted with a box because it shows the most variation of any month. Cancer in November dips to -0.19, the only negative value in the entire dataset. Scorpio hits 0.41. That single month contains more variation than the other eleven months combined. And even then, the scale of that "variation" is less than two points on a ten-point range.
 In summary, the heatmap looks less like astrology and more like 144 versions of “you’re doing great, sweetie,” with November quietly having a breakdown in the corner.
 
+To make the uniformity concrete, we calculated the full sentiment range across every sign and every month combined. 
+```{r, echo = FALSE}
+#| label: heatmap-insight
+
+overall_range <- sentiment_monthly |>
+  summarise(
+    min_s  = min(mean_sentiment),
+    max_s  = max(mean_sentiment),
+    spread = round(max(mean_sentiment) - min(mean_sentiment), 3)
+  )
+
+cat("Full sentiment range across all signs and all months:\n")
+cat(overall_range$min_s, "to", overall_range$max_s, "\n")
+cat("Total spread:", overall_range$spread,
+    "points — on a scale of -5 to +5.\n")
+cat("That is a", round(overall_range$spread / 10 * 100, 1),
+    "% swing across the entire year for all 12 signs.\n")
+```
+The most negative cell in the entire heatmap was -0.19 — Cancer in November, the lone rebel of the dataset. The most positive was 1.544. The total spread between the absolute worst and absolute best month for any sign? 1.734 points.
+On a scale that runs from -5 to +5  a full ten-point range all 12 signs across all 12 months managed to produce only a 17.3% swing in emotional tone. The entire year of cosmic guidance, for all of humanity's zodiac signs combined, fits comfortably into less than one fifth of the available emotional spectrum.
+Think about what that means. The AFINN scale has room for words like "catastrophic," "devastating," and "horrible" at the bottom, and "outstanding," "superb," and "ecstatic" at the top. Horoscopes use almost none of it. They park themselves in a tiny band of mild positivity and never leave. No sign is ever told things will be truly terrible. No sign is ever told things will be genuinely spectacular. Everyone gets the same lukewarm cosmic optimism, month after month, sign after sign.
+The universe, it turns out, does not do extremes. It does not do drama. It does not do honesty. It does mildly encouraging and it does it for everyone, equally, forever.
 
 
 
