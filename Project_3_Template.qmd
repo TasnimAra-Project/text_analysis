@@ -219,6 +219,48 @@ cat("Total meaningful tokens:", nrow(horoscope_tokens), "\n")
 
 After all that filtering, we were left with 480,287 meaningful tokens across all 21,959 horoscopes.
 
+### Sentiment Analysis: Who Gets the Most Doom?
+After cleaning the horoscope text, we wanted to know something very important: does any zodiac sign actually get bad news, or does everyone just get the same warm little universe hug?
+So, we moved on to sentiment analysis measuring whether each sign’s horoscopes lean positive or negative. We used the AFINN lexicon, which assigns each word a numeric score from -5 for very negative words like “terrible” or “disaster” to +5 for very positive words like “outstanding” or “love.” We matched every token against AFINN and averaged the scores by sign, then also by sign and month to capture any time-based patterns.
+```{r, echo = FALSE}
+#install.packages("textdata")
+library(textdata)
+sentiment_monthly <- horoscope_tokens |>
+  inner_join(get_sentiments("afinn"), by = "word") |>
+  group_by(sign, month, month_num) |>
+  summarise(
+    mean_sentiment = round(mean(value), 3),
+    n_words        = n(),
+    .groups        = "drop"
+  ) |>
+  left_join(zodiac_meta, by = "sign") |>
+  mutate(
+    sign = factor(sign, levels = c(
+      "Aries","Leo","Sagittarius",    # Fire
+      "Taurus","Virgo","Capricorn",   # Earth
+      "Gemini","Libra","Aquarius",    # Air
+      "Cancer","Scorpio","Pisces"     # Water
+    ))
+  )
+
+# Overall per-sign sentiment
+sentiment_by_sign <- horoscope_tokens |>
+  inner_join(get_sentiments("afinn"), by = "word") |>
+  group_by(sign) |>
+  summarise(mean_sentiment = round(mean(value), 3), .groups = "drop") |>
+  left_join(zodiac_meta, by = "sign")
+
+sentiment_by_sign |> arrange(mean_sentiment)|>
+  kable(caption = "Mean sentiment analysis by sign")
+
+```
+
+The results are shown in the table above, ordered from most negative to most positive. And this is where the drama completely fails to arrive.
+Cancer came in last with a mean sentiment of 1.120, making it technically the least cheerful sign in the dataset. Leo came in first at 1.256, making it the most cosmically upbeat. The difference between the “saddest” sign and the “happiest” sign? 0.136 points. On a scale that runs from -5 to +5.
+To put that in perspective, that gap is so small it is basically the universe whispering instead of speaking. Cancer is not getting doom. Cancer is getting slightly less glitter on the same motivational sticker. Every single sign sits comfortably between 1.12 and 1.26 all solidly positive, all nearly identical, all receiving what can only be described as the emotional equivalent of a participation trophy from the universe.
+No sign gets warned of hardship. No sign gets told things will be genuinely difficult. The AFINN scores suggest that horoscopes, regardless of sign, are designed to make you feel vaguely good not amazing, not devastated, just emotionally moisturized enough to come back tomorrow.
+So if you were hoping astrology would expose one zodiac sign as cursed, sorry. The data says everyone is fine. Suspiciously fine. The cosmos, it turns out, has the emotional range of a motivational poster that says “You’ve got this” in cursive.
+
 
 
 
