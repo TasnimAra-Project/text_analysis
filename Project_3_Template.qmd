@@ -190,8 +190,16 @@ cat("Roughly one hedge phrase every",
 To put that in perspective, the average horoscope is around 50 words long. So nearly every single horoscope contains at least half a hedge. The universe, it turns out, is extremely careful never to say anything it can be held accountable for.
 "You may feel a shift in energy today." Not will. May. Just in case you don't. The stars are leaving themselves an out and they have been doing it 21,959 times in this dataset alone. If horoscopes were a person, they would say, “We should totally hang out sometime,” and then never pick a date.
 
+```{r,echo = FALSE}
+# Top words overall
+horoscope_tokens |>
+  count(word, sort = TRUE) |>
+  slice_head(n = 12) |>
+  kable(caption = "\nTop 12 words across ALL signs combined:\n")
+```
 
-
+So what does the universe actually talk about? The top 12 words across all 12 signs combined were: love, energy, friends, home, enjoy, fun, planetary, exercise, mind and the word "don," a contraction fragment that slipped through the cleaning process.
+Notice anything? These are not Scorpio words. They are not Capricorn words. They are just horoscope words a generic, feel-good vocabulary shared equally by every single sign. The cosmos apparently has one playlist, and it is entirely soft pop. Love, energy, friends, fun. Repeat for all 12 signs. Repeat for 21,959 days. If Taylor Swift can write ten albums about love and still make them feel personal, maybe horoscopes are trying to do the same thing just with less melody and more “Mercury.”
 
 
 
