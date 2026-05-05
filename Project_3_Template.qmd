@@ -395,7 +395,11 @@ ggplot(sentiment_monthly,
 ```
 
 
-
+Signs are grouped by their astrological element: Fire signs (Aries, Leo, Sagittarius) at the bottom, Earth signs (Taurus, Virgo, Capricorn) above them, Air signs (Gemini, Libra, Aquarius) next, and Water signs (Cancer, Scorpio, Pisces) at the top. If elements actually meant something if Fire signs really do burn brighter and Water signs really do run deeper you would expect to see clear color differences between the element groups. You would expect drama. You would expect variation.
+What you actually get is a grid that looks like someone spilled the same cup of green tea across 144 cells.
+Almost every single tile sits between 1.0 and 1.4 on the AFINN scale. The entire heatmap is a nearly uniform shade of muted teal mildly positive, relentlessly consistent, and completely indistinguishable between signs and months. Fire signs do not burn brighter than Water signs. Summer does not feel different from winter. Leo in July looks almost identical to Pisces in February.
+The one genuinely interesting moment in the entire calendar is November which we highlighted with a box because it shows the most variation of any month. Cancer in November dips to -0.19, the only negative value in the entire dataset. Scorpio hits 0.41. That single month contains more variation than the other eleven months combined. And even then, the scale of that "variation" is less than two points on a ten-point range.
+In summary, the heatmap looks less like astrology and more like 144 versions of “you’re doing great, sweetie,” with November quietly having a breakdown in the corner.
 
 
 
