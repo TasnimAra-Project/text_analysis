@@ -160,9 +160,33 @@ After that, the numbers fall off a cliff. Pisces managed 9.1% for Neptune, actua
 The average across all 12 signs? 8.1% actually below what pure random chance would produce.
 So not only is the universe not giving your ruling planet special treatment, it is treating it like a Spirit Airlines flight this week: scheduled in theory, cancelled in reality, and nobody knows what is happening. The cosmic personalization system is, statistically speaking, broken. Or maybe astrology just put “unique planetary influence” on the syllabus and never covered it in class.
 
+### Tokenization: Breaking Down the Cosmic Vocabulary
+To understand what horoscopes are actually saying, we needed to break the text down into individual words a process called tokenization. Using the tidytext package, we split every horoscope into one word per row, giving us a long dataset of individual tokens ready for analysis.
+But not all words are worth analyzing. Common English words like "the," "and," "is," and "with" tell us nothing about horoscope content, so we removed them using a standard stopword list. We then added two custom stopword lists on top of that one for generic horoscope filler words like "day," "today," "time," "life," and "feel" that appear equally across every sign and add no real signal, and another for all twelve month names, which were showing up as artifacts of date references in the text rather than meaningful content. Finally, we kept only words that were at least three letters long and purely alphabetical.
 
+```{r, echo = FALSE}
+custom_stops <- tibble(word = c(
+  "day","today","week","time","life","youre","dont","youll",
+  "thats","its","ive","ll","ve","re","didn","won","isn",
+  "aren","doesn","year","people","make","good","feel",
+  "things","find","sign","just","like","new","also","now"
+))
 
+month_stops <- tibble(word = c(
+  "january","february","march","april","may","june",
+  "july","august","september","october","november","december"
+))
 
+horoscope_tokens <- horoscopes |>
+  unnest_tokens(word, text_clean) |>
+  anti_join(stop_words,   by = "word") |>
+  anti_join(custom_stops, by = "word") |>
+  anti_join(month_stops,  by = "word") |>   
+  filter(str_detect(word, "^[a-z]{3,}$"))
+cat("Total meaningful tokens:", nrow(horoscope_tokens), "\n")
+```
+
+After all that filtering, we were left with 480,287 meaningful tokens across all 21,959 horoscopes.
 
 
 
