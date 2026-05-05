@@ -132,6 +132,35 @@ planet_freq
 The results were immediately revealing. Out of all planet mentions across the entire dataset, the sun accounted for 43.2% and the moon accounted for 36.5% together making up nearly 80% of all planetary references. Neptune came in third at 16.2%. Mars, Mercury, and Saturn each appeared just once, at 1.4% each. Venus, Jupiter, Uranus, and Pluto? Nowhere to be found.
 So, instead the sun and moon showed up to almost every party, while Venus, Jupiter, Uranus, and Pluto apparently forgot to RSVP. The universe may be vast, but these horoscopes are working with a very small guest list.
 
+### The Art of Saying Nothing: Hedge Phrases
+If planetary mentions were astrology's first broken promise, the language itself is the second. We used regular expressions to search every horoscope for classic hedge phrases, the vague, non-committal filler that makes a horoscope feel meaningful without actually committing to anything. Phrases like "you may," "you might," "perhaps," "could be," "consider," "reflect," and "things may."
+These are the linguistic equivalent of a weather forecast that says "there might be some weather today." Technically true. Completely useless.
+We cleaned the horoscope text first, converting everything to lowercase, stripping out punctuation and numbers using regex ([^a-z\\s]), and collapsing extra whitespace then counted how many hedge phrases appeared in each horoscope.
+
+```{r, echo=FALSE}
+vague_phrases  <- c("you may","you might","perhaps","consider","reflect",
+                    "could be","possible","in some ways","things may")
+vague_pattern  <- paste(vague_phrases, collapse = "|")
+
+horoscopes <- horoscopes |>
+  mutate(
+    text_clean  = str_to_lower(horoscope),
+    text_clean  = str_replace_all(text_clean, "[^a-z\\s]", " "),
+    text_clean  = str_squish(text_clean),
+    vague_count = str_count(text_clean, vague_pattern),
+    word_count  = str_count(text_clean, "\\S+")
+  )
+
+cat("Average hedge phrases per horoscope:",
+    round(mean(horoscopes$vague_count), 2), "\n")
+cat("Roughly one hedge phrase every",
+    round(mean(horoscopes$word_count) / max(mean(horoscopes$vague_count), 1), 0),
+    "words.\n")
+```
+
+**The result:** the average horoscope contains 0.65 hedge phrases, which works out to roughly one vague non-committal statement every 74 words.
+To put that in perspective, the average horoscope is around 50 words long. So nearly every single horoscope contains at least half a hedge. The universe, it turns out, is extremely careful never to say anything it can be held accountable for.
+"You may feel a shift in energy today." Not will. May. Just in case you don't. The stars are leaving themselves an out and they have been doing it 21,959 times in this dataset alone. If horoscopes were a person, they would say, “We should totally hang out sometime,” and then never pick a date.
 
 # References/Sources
 
