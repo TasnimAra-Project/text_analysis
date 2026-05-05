@@ -160,11 +160,12 @@ After that, the numbers fall off a cliff. Pisces managed 9.1% for Neptune, actua
 The average across all 12 signs? 8.1% actually below what pure random chance would produce.
 So not only is the universe not giving your ruling planet special treatment, it is treating it like a Spirit Airlines flight this week: scheduled in theory, cancelled in reality, and nobody knows what is happening. The cosmic personalization system is, statistically speaking, broken. Or maybe astrology just put “unique planetary influence” on the syllabus and never covered it in class.
 
-### The Art of Saying Nothing: Hedge Phrases
+
 If planetary mentions were astrology's first broken promise, the language itself is the second. We used regular expressions to search every horoscope for classic hedge phrases, the vague, non-committal filler that makes a horoscope feel meaningful without actually committing to anything. Phrases like "you may," "you might," "perhaps," "could be," "consider," "reflect," and "things may."
 These are the linguistic equivalent of a weather forecast that says "there might be some weather today." Technically true. Completely useless.
 We cleaned the horoscope text first, converting everything to lowercase, stripping out punctuation and numbers using regex ([^a-z\\s]), and collapsing extra whitespace then counted how many hedge phrases appeared in each horoscope.
 
+### The Art of Saying Nothing: Hedge Phrases
 ```{r, echo=FALSE}
 vague_phrases  <- c("you may","you might","perhaps","consider","reflect",
                     "could be","possible","in some ways","things may")
@@ -190,6 +191,35 @@ cat("Roughly one hedge phrase every",
 To put that in perspective, the average horoscope is around 50 words long. So nearly every single horoscope contains at least half a hedge. The universe, it turns out, is extremely careful never to say anything it can be held accountable for.
 "You may feel a shift in energy today." Not will. May. Just in case you don't. The stars are leaving themselves an out and they have been doing it 21,959 times in this dataset alone. If horoscopes were a person, they would say, “We should totally hang out sometime,” and then never pick a date.
 
+
+### Tokenization: Breaking Down the Cosmic Vocabulary
+To understand what horoscopes are actually saying, we needed to break the text down into individual words a process called tokenization. Using the tidytext package, we split every horoscope into one word per row, giving us a long dataset of individual tokens ready for analysis.
+But not all words are worth analyzing. Common English words like "the," "and," "is," and "with" tell us nothing about horoscope content, so we removed them using a standard stopword list. We then added two custom stopword lists on top of that one for generic horoscope filler words like "day," "today," "time," "life," and "feel" that appear equally across every sign and add no real signal, and another for all twelve month names, which were showing up as artifacts of date references in the text rather than meaningful content. Finally, we kept only words that were at least three letters long and purely alphabetical.
+
+```{r, echo = FALSE}
+custom_stops <- tibble(word = c(
+  "day","today","week","time","life","youre","dont","youll",
+  "thats","its","ive","ll","ve","re","didn","won","isn",
+  "aren","doesn","year","people","make","good","feel",
+  "things","find","sign","just","like","new","also","now"
+))
+
+month_stops <- tibble(word = c(
+  "january","february","march","april","may","june",
+  "july","august","september","october","november","december"
+))
+
+horoscope_tokens <- horoscopes |>
+  unnest_tokens(word, text_clean) |>
+  anti_join(stop_words,   by = "word") |>
+  anti_join(custom_stops, by = "word") |>
+  anti_join(month_stops,  by = "word") |>   
+  filter(str_detect(word, "^[a-z]{3,}$"))
+cat("Total meaningful tokens:", nrow(horoscope_tokens), "\n")
+```
+
+After all that filtering, we were left with 480,287 meaningful tokens across all 21,959 horoscopes.
+
 ```{r,echo = FALSE}
 # Top words overall
 horoscope_tokens |>
@@ -200,7 +230,6 @@ horoscope_tokens |>
 
 So what does the universe actually talk about? The top 12 words across all 12 signs combined were: love, energy, friends, home, enjoy, fun, planetary, exercise, mind and the word "don," a contraction fragment that slipped through the cleaning process.
 Notice anything? These are not Scorpio words. They are not Capricorn words. They are just horoscope words a generic, feel-good vocabulary shared equally by every single sign. The cosmos apparently has one playlist, and it is entirely soft pop. Love, energy, friends, fun. Repeat for all 12 signs. Repeat for 21,959 days. If Taylor Swift can write ten albums about love and still make them feel personal, maybe horoscopes are trying to do the same thing just with less melody and more “Mercury.”
-
 
 
 
