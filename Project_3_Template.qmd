@@ -100,29 +100,6 @@ horoscopes |>
 To make the analysis richer, we also built a zodiac metadata reference table from scratch a tidy little tibble containing each sign's ruling planet, astrological element (Fire, Earth, Air, or Water), and modality (Cardinal, Fixed, or Mutable). We then joined this table onto our main dataset. This join turned out to be crucial later, because it let us test one of astrology's most specific and testable claims: does your ruling planet actually show up more often in your horoscope than in everyone else's?
 After all cleaning steps, all 21,959 horoscopes were retained, with all 12 signs present and accounted for. The data was tidy, the metadata was joined, and we were ready to find out whether the cosmos had anything original to say.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 ## Regex: Do The Stars Actually Talk About Your Planet?
 If zodiac signs are supposed to have ruling planets, then we expected those planets to show up like proud parents at graduation. Mars should be cheering for Aries, Venus should be hyping up Taurus, and Mercury should be talking very fast in Gemini’s corner.
 Using regular expressions, we searched every horoscope text for mentions of all ten celestial bodies used in astrology, the sun, moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune, and Pluto. The regex pattern used word boundaries (\b) to make sure we were matching whole words only, so "mars" would not accidentally match "smarts" or "remarkable." Every planet mention was extracted, unnested into its own row, and flagged to indicate whether the planet mentioned was that sign's ruling planet.
@@ -154,6 +131,54 @@ planet_freq
 
 The results were immediately revealing. Out of all planet mentions across the entire dataset, the sun accounted for 43.2% and the moon accounted for 36.5% together making up nearly 80% of all planetary references. Neptune came in third at 16.2%. Mars, Mercury, and Saturn each appeared just once, at 1.4% each. Venus, Jupiter, Uranus, and Pluto? Nowhere to be found.
 So, instead the sun and moon showed up to almost every party, while Venus, Jupiter, Uranus, and Pluto apparently forgot to RSVP. The universe may be vast, but these horoscopes are working with a very small guest list.
+
+### Does Your Ruling Planet Actually Show Up in Your Horoscope?
+After finding out that the sun and moon were basically hogging the microphone, we had one more question: when the planets do get mentioned, is your own ruling planet actually getting VIP treatment, or is it stuck outside the club with Venus and Pluto?
+This is astrology’s core mechanical claim that your sign’s ruling planet actively shapes your daily cosmic experience. So, we grouped planet mentions by sign, counted how many times each sign's own ruling planet appeared, and calculated the percentage. If astrology's planetary system were working as advertised, you would expect each sign's ruling planet to dominate its horoscope mentions ideally way above the 10% baseline you would get if all ten planets were mentioned equally at random.
+The results were not kind to astrology.
+
+```{r, echo = FALSE}
+ruling_planet_summary <- planet_mentions |>
+  group_by(sign, ruling_planet) |>
+  summarise(
+    total_planet_mentions  = n(),
+    ruling_planet_mentions = sum(is_ruling),
+    pct_ruling = round(ruling_planet_mentions / total_planet_mentions * 100, 1),
+    .groups = "drop"
+  ) |>
+  arrange(desc(pct_ruling))
+ruling_planet_summary |> kable(caption = "Ruling Planet Summary")
+  
+
+cat("Average % of planet mentions that are the sign's OWN ruling planet:")
+cat(round(mean(ruling_planet_summary$pct_ruling, na.rm = TRUE), 1), "%\n")
+cat("If equally distributed across 10 planets, expected rate: ~10%\n\n")
+```
+
+Leo came out on top with 50%,  half of all planet mentions in Leo horoscopes were the sun, Leo's ruling planet. Cancer followed at 37.5% for the moon. These two look impressive until you remember that the sun and moon already dominated everyone's horoscopes. Leo and Cancer are simply benefiting from the fact that their ruling bodies happen to be the universe's two favorite words.
+After that, the numbers fall off a cliff. Pisces managed 9.1% for Neptune, actually below the random baseline of 10%. And then: Aquarius, Aries, Capricorn, Gemini, Libra, Sagittarius, Scorpio, Taurus, and Virgo all came in at exactly 0.0%. Their ruling planets Uranus, Mars, Saturn, Mercury, Venus, Jupiter, Pluto, Venus again, and Mercury again were not mentioned in their horoscopes at all.
+The average across all 12 signs? 8.1% actually below what pure random chance would produce.
+So not only is the universe not giving your ruling planet special treatment, it is treating it like a Spirit Airlines flight this week: scheduled in theory, cancelled in reality, and nobody knows what is happening. The cosmic personalization system is, statistically speaking, broken. Or maybe astrology just put “unique planetary influence” on the syllabus and never covered it in class.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 # References/Sources
