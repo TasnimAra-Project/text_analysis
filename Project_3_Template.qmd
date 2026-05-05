@@ -1,12 +1,80 @@
 ---
-title: "Blog Post Title"
+title: "Are Horoscopes Just Vague Nonsense? (Spoiler: Yes.)"
 format: pdf
-author: "Group Members: [Name 1] & [Name 2]"
+author: "Tasnim Ara Siddique and Tahana Akram"
 ---
 
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
 
+Let me paint you a picture. It's 8 AM. You're barely conscious, coffee in hand, and you open your horoscope app. It tells you: "Today is a powerful day for reflection. Your energy is shifting. Trust the process."
+You nod slowly. Wow. It really gets you.
+Meanwhile, your friend, a Scorpio, deeply intense, obviously opens their horoscope. It says: "Today is a powerful day for reflection. Your energy is shifting. Trust the process."
+Coincidence? So we had to ask, are horoscopes actually saying something real, or are they just really good at sounding deep while saying absolutely nothing?
+The stars had some explaining to do.
+Stay tuned to find out if the universe actually knows you or if it's been bluffing this whole time.
 
+```{r, include=FALSE}
+#install.packages("tidyverse")
+library(tidyverse)
+library(tidytext)
+library(stringr)
+library(ggplot2)
+library(scales)
+library(forcats)
+library(ggtext)
+library(patchwork)
+library(ggridges)    
+library(lubridate)
+library(knitr)
+```
 
+```{r, echo=FALSE, warning = FALSE}
+horoscopes_raw <- read_csv("horoscope_saved.csv")
+glimpse(horoscopes_raw)
+```
+
+Using a dataset of 21,959 daily horoscope predictions spanning all 12 zodiac signs, we applied text mining tools like tokenization, sentiment analysis, TF-IDF, and regular expressions to answer one very scientific question: are horoscopes actually different from each other, or is astrology just one giant copy-paste job with different star sign labels slapped on top?
+What we found might not shock the skeptics. But it might just convince your horoscope-obsessed roommate.
+
+### The Data: 
+Our dataset comes from Horoscopes.com, scraped and made available on Kaggle.
+
+```{r, include=FALSE}
+horoscopes <- horoscopes_raw |>
+  mutate(
+    sign = str_to_title(str_trim(sign)), #this one removes extra space infront of sign and capitalize the first letter of sign
+    date = as.Date(date) #this converts the date column to actual date
+  ) |>
+  filter(sign %in% c(
+    "Aries", "Taurus", "Gemini", "Cancer",
+    "Leo", "Virgo", "Libra", "Scorpio",
+    "Sagittarius", "Capricorn", "Aquarius", "Pisces"
+  )) |> #filtering out signs with only actual signs, so we don't have any invalid signs
+  drop_na(horoscope) |> #drop any missing horoscope value
+  mutate(
+    month     = month(date, label = TRUE, abbr = TRUE), #extract the month from the data
+    month_num = month(date), #extract the month number from the date
+    season    = case_when(
+      month_num %in% c(12, 1, 2)  ~ "Winter", #identify the season for each month
+      month_num %in% c(3, 4, 5)   ~ "Spring",
+      month_num %in% c(6, 7, 8)   ~ "Summer",
+      month_num %in% c(9, 10, 11) ~ "Fall"
+    )
+  )
+```
+
+```{r, echo=FALSE}
+cat("Total horoscopes loaded:", nrow(horoscopes), "\n")
+cat("Date range:", format(min(horoscopes$date)), "to",
+    format(max(horoscopes$date)), "\n")
+cat("Signs:", paste(sort(unique(horoscopes$sign)), collapse = ", "), "\n")
+```
+
+It contains 21,959 daily horoscope predictions covering all 12 zodiac signs across a roughly two-year window. Each row represents one day's prediction for one sign so every morning, all 12 signs got their personalized cosmic memo. Or, as we now suspect, their not-so-personalized cosmic memo.
+The raw data arrived with four columns: the zodiac sign (stored entirely in lowercase, because apparently the universe does not believe in capitalization), a category label, a date stored as a raw number like 20200617, and the horoscope text itself.
+Before any analysis, we had to clean things up. We used str_to_title() to fix the capitalization on sign names, turning "aries" into "Aries" like a civilized dataset and converted the numeric date format into actual R dates using lubridate. We then filtered to keep only valid zodiac signs, dropped any rows with missing horoscope text, and extracted the month and season from each date for use in our time-based analysis.
 
 
 
