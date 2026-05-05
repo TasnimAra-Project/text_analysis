@@ -102,6 +102,60 @@ After all cleaning steps, all 21,959 horoscopes were retained, with all 12 signs
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+## Regex: Do The Stars Actually Talk About Your Planet?
+If zodiac signs are supposed to have ruling planets, then we expected those planets to show up like proud parents at graduation. Mars should be cheering for Aries, Venus should be hyping up Taurus, and Mercury should be talking very fast in Gemini’s corner.
+Using regular expressions, we searched every horoscope text for mentions of all ten celestial bodies used in astrology, the sun, moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune, and Pluto. The regex pattern used word boundaries (\b) to make sure we were matching whole words only, so "mars" would not accidentally match "smarts" or "remarkable." Every planet mention was extracted, unnested into its own row, and flagged to indicate whether the planet mentioned was that sign's ruling planet.
+
+```{r,echo = FALSE}
+planets_list <- c("sun","moon","mercury","venus","mars",
+                  "jupiter","saturn","uranus","neptune","pluto")
+#use it for search of mentions in horoscope text
+planet_pattern <- paste0("\\b(", paste(planets_list, collapse = "|"), ")\\b")
+#planet pattern is a regular expression used to find any planet in the horoscope
+#\b is a word boundary in regex.Ensures you only match whole words
+# Extract all planet mentions — one row per mention per horoscope
+planet_mentions <- horoscopes |>
+  mutate(text_lower = str_to_lower(horoscope)) |> #converts horoscope text to lower case
+  mutate(planets_found = str_extract_all(text_lower, planet_pattern)) |> #extracts all planets mentioned in the horoscope text
+  unnest(planets_found) |> #turns the list of planets into one row per planet mention
+  rename(planet_mentioned = planets_found) |>
+  mutate(
+    is_ruling = planet_mentioned == ruling_planet
+  ) #adds a column that is TRUE if the planet mentioned is the ruling planet of the zodiac sign for that row
+
+# How often is each planet mentioned overall?
+planet_freq <- planet_mentions |>
+  count(planet_mentioned, sort = TRUE) |>
+  mutate(pct = round(n / sum(n) * 100, 1))|> #calculates percentage of total mentions for each planet.
+  kable(caption = "Planet mention frequencies")
+planet_freq
+```
+
+The results were immediately revealing. Out of all planet mentions across the entire dataset, the sun accounted for 43.2% and the moon accounted for 36.5% together making up nearly 80% of all planetary references. Neptune came in third at 16.2%. Mars, Mercury, and Saturn each appeared just once, at 1.4% each. Venus, Jupiter, Uranus, and Pluto? Nowhere to be found.
+So, instead the sun and moon showed up to almost every party, while Venus, Jupiter, Uranus, and Pluto apparently forgot to RSVP. The universe may be vast, but these horoscopes are working with a very small guest list.
+
+
 # References/Sources
 
 * web link/document title
