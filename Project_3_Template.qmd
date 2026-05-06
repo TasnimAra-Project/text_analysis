@@ -587,7 +587,11 @@ sentiment_per_entry |>
   kable (caption = "Median Sentiment")
 ```
 
-
+The numbers behind the ridgeline plot make the story even clearer. The table above shows three statistics for each sign: the median sentiment score, the standard deviation (how spread out the scores are), and the percentage of horoscope entries that scored positively.
+Every single number in this table is remarkable not because of how different the signs are, but because of how identical they are.
+The median scores range from 1.146 for Cancer to 1.302 for Leo. That is a difference of 0.156 points separating the "most negative" sign from the "most positive" sign in the entire zodiac. To put that in human terms: if sentiment were a restaurant rating out of ten, Cancer gets a 6.15 and Leo gets a 6.30. Same restaurant. Same food. Different table.
+The standard deviations are even more striking. Every sign sits between 0.402 and 0.437 essentially identical spread. No sign is more emotionally volatile than another. No sign gets wilder swings of fortune. The cosmic variance is distributed with almost supernatural fairness across all twelve signs. And then there is the percentage of positive entries. Taurus and Aquarius scored positive on 100% of days — not a single negative horoscope in the entire dataset. The lowest was Cancer, Sagittarius, Scorpio, and Aries at 98.9% positive. Meaning even the "gloomiest" signs in astrology received positive sentiment on 989 out of every 1000 days.
+The universe does not do bad days. It does not do warnings. It does not do honesty. It serves mild positivity at a rate of approximately 99.2% not because your sign is special, but because the horoscope machine is stuck on “encouraging.
 
 
 
