@@ -132,7 +132,7 @@ planet_mentions <- horoscopes |>
 # How often is each planet mentioned overall?
 planet_freq <- planet_mentions |>
   count(planet_mentioned, sort = TRUE) |>
-  mutate(pct = round(n / sum(n) * 100, 1))|> 
+  mutate(pct = round(n / sum(n) * 100, 1))
   
 planet_freq |> kable(caption = "Planet mention frequencies across all horoscopes")
 ```
