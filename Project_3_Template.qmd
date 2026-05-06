@@ -133,8 +133,8 @@ planet_mentions <- horoscopes |>
 planet_freq <- planet_mentions |>
   count(planet_mentioned, sort = TRUE) |>
   mutate(pct = round(n / sum(n) * 100, 1))|> 
-  kable(caption = "Planet mention frequencies across all horoscopes")
-
+  
+planet_freq |> kable(caption = "Planet mention frequencies across all horoscopes")
 ```
 
 The results were immediately revealing. Out of all planet mentions across the entire dataset, the sun accounted for 43.2% and the moon accounted for 36.5% together making up nearly 80% of all planetary references. Neptune came in third at 16.2%. Mars, Mercury, and Saturn each appeared just once, at 1.4% each. Venus, Jupiter, Uranus, and Pluto? Nowhere to be found.
@@ -240,9 +240,6 @@ Notice anything? These are not Scorpio words. They are not Capricorn words. They
 After cleaning the horoscope text, we wanted to know something very important: does any zodiac sign actually get bad news, or does everyone just get the same warm little universe hug?
 So, we moved on to sentiment analysis measuring whether each sign’s horoscopes lean positive or negative. We used the AFINN lexicon, which assigns each word a numeric score from -5 for very negative words like “terrible” or “disaster” to +5 for very positive words like “outstanding” or “love.” We matched every token against AFINN and averaged the scores by sign, then also by sign and month to capture any time-based patterns.
 ```{r, echo = FALSE}
-install.packages("textdata")
-library(textdata)
-lexicon_afinn()
 sentiment_monthly <- horoscope_tokens |>
   inner_join(get_sentiments("afinn"), by = "word") |>
   group_by(sign, month, month_num) |>
@@ -254,10 +251,10 @@ sentiment_monthly <- horoscope_tokens |>
   left_join(zodiac_meta, by = "sign") |>
   mutate(
     sign = factor(sign, levels = c(
-      "Aries","Leo","Sagittarius",    # Fire
-      "Taurus","Virgo","Capricorn",   # Earth
-      "Gemini","Libra","Aquarius",    # Air
-      "Cancer","Scorpio","Pisces"     # Water
+      "Aries","Leo","Sagittarius",    
+      "Taurus","Virgo","Capricorn", 
+      "Gemini","Libra","Aquarius",    
+      "Cancer","Scorpio","Pisces"     
     ))
   )
 
@@ -284,7 +281,7 @@ After all that sentiment analysis sunshine, we wanted to see if the actual words
 Basically, we wanted to know: if we removed the zodiac label, would the horoscope still have a personality, or would it just be a vague paragraph wearing sunglasses? That is where TF-IDF comes in. TF-IDF stands for Term Frequency-Inverse Document Frequency. In simple English, it finds words that show up a lot for one specific sign but rarely for the others. A high TF-IDF score means a word is actually distinctive to that sign almost like that sign’s linguistic fingerprint. A low score means the word is so common across all signs that it does not make the sign unique at all.
 
 ```{r tfidf}
-tfidf_signs 
+tfidf_signs <- horoscope_tokens |>
   count(sign, word, sort = TRUE) |>
   bind_tf_idf(word, sign, n) |>  # calculate TF-IDF score for each word per sign
   group_by(sign) |>
@@ -300,7 +297,7 @@ tfidf_signs |>
   slice_max(tf_idf, n = 3) |>
   select(sign, word, tf_idf) |>
   mutate(tf_idf = round(tf_idf, 4)) |>
-  kable(caption = "Top 3 most unique words per zodiac sign by TF-IDF score")
+  kable(caption = "Top most unique words per zodiac sign by TF-IDF score")
 ```
 
 We computed TF-IDF scores for every word across all 12 signs and pulled the top results. The findings were, to put it kindly, not great for astrology. The most uniquely “Aries” word in the entire dataset? “aries.” With a TF-IDF score of 0.0211 far higher than anything else. The second most unique Aries word was “refurnishing” at 0.0003. Third was “creeping.” Similarly, the most uniquely Taurus word was “taurus” at 0.0212, followed distantly by “gateway” and “placid.” Gemini’s top word? “gemini.” Followed by “gray” and “atmospheric.” The pattern is impossible to miss. The single most distinctive thing about each sign’s horoscope is that it sometimes says the sign’s own name. After that, the “unique” vocabulary drops to almost zero words so rare and random that they seem to show up by accident, like someone spilled a Scrabble bag into the horoscope app.
