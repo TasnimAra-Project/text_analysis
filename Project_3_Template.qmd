@@ -394,7 +394,6 @@ ggplot(sentiment_monthly,
   )
 ```
 
-
 Signs are grouped by their astrological element: Fire signs (Aries, Leo, Sagittarius) at the bottom, Earth signs (Taurus, Virgo, Capricorn) above them, Air signs (Gemini, Libra, Aquarius) next, and Water signs (Cancer, Scorpio, Pisces) at the top. If elements actually meant something if Fire signs really do burn brighter and Water signs really do run deeper you would expect to see clear color differences between the element groups. You would expect drama. You would expect variation.
 What you actually get is a grid that looks like someone spilled the same cup of green tea across 144 cells.
 Almost every single tile sits between 1.0 and 1.4 on the AFINN scale. The entire heatmap is a nearly uniform shade of muted teal mildly positive, relentlessly consistent, and completely indistinguishable between signs and months. Fire signs do not burn brighter than Water signs. Summer does not feel different from winter. Leo in July looks almost identical to Pisces in February.
@@ -424,6 +423,179 @@ On a scale that runs from -5 to +5  a full ten-point range all 12 signs across a
 Think about what that means. The AFINN scale has room for words like "catastrophic," "devastating," and "horrible" at the bottom, and "outstanding," "superb," and "ecstatic" at the top. Horoscopes use almost none of it. They park themselves in a tiny band of mild positivity and never leave. No sign is ever told things will be truly terrible. No sign is ever told things will be genuinely spectacular. Everyone gets the same lukewarm cosmic optimism, month after month, sign after sign.
 The universe, it turns out, does not do extremes. It does not do drama. It does not do honesty. It does mildly encouraging and it does it for everyone, equally, forever.
 
+### Visualization 2: Every Sign Feels the Same
+Before the ridgeline plot enters the chat, we need to look at the table above. It shows the median daily sentiment score for each of the 12 zodiac signs, grouped by element. And honestly, the numbers are so similar they look like they were all afraid to be different.
+
+```{r, include = FALSE}
+
+#| label: ridgeline-prep
+
+# Compute per-entry (per horoscope row) sentiment score
+entry_sentiment <- horoscope_tokens |>
+  inner_join(get_sentiments("afinn"), by = "word") |>
+  group_by(sign, date) |>
+  summarise(entry_sentiment = mean(value), .groups = "drop")
+
+# Join back to main data — clean up duplicate columns from earlier zodiac_meta join
+sentiment_per_entry <- horoscopes |>
+  mutate(sign = str_to_title(str_trim(sign))) |>
+  left_join(entry_sentiment, by = c("sign", "date")) |>
+  drop_na(entry_sentiment) |>
+  left_join(zodiac_meta, by = "sign") |>
+  # horoscopes already had element.x from earlier join — keep it, drop duplicate
+  rename(
+    element       = element.x,
+    modality      = modality.x,
+    sign_color    = sign_color.x,
+    ruling_planet = ruling_planet.x
+  ) |>
+  select(-ends_with(".y")) |>
+  # Signs ordered so Fire is TOP, Water is BOTTOM on the plot
+  # rev() flips them so ggridges draws Fire at top
+  mutate(
+    sign = factor(sign, levels = rev(c(
+      "Aries","Leo","Sagittarius",       # Fire   — rows 10,11,12
+      "Taurus","Virgo","Capricorn",      # Earth  — rows 7,8,9
+      "Gemini","Libra","Aquarius",       # Air    — rows 4,5,6
+      "Cancer","Scorpio","Pisces"        # Water  — rows 1,2,3
+    )))
+  )
+
+# Medians for annotation dots
+sign_medians <- sentiment_per_entry |>
+  group_by(sign, element) |>
+  summarise(med = median(entry_sentiment, na.rm = TRUE), .groups = "drop")
+
+# Verify everything looks right before plotting
+cat("Element labels check:\n")
+sign_medians |> select(sign, element, med) |> print(n = 12)
+```
+
+Every single sign sits between 1.15 and 1.30. Water signs, Air signs, Earth signs, Fire signs all of them are within 0.15 points of each other. Cancer is the lowest at 1.15, and both Leo and Virgo tie for the highest at 1.30. The gap between the most negative sign and the most positive sign in the entire zodiac is smaller than the difference between “good” and “sure, I guess.” But medians only tell part of the story. Maybe some signs are hiding more drama underneath. Maybe Scorpio has a darker emotional range. Maybe Leo is more consistently positive. Maybe Pisces is quietly going through it in the background.
+That is exactly what the ridgeline plot in the next section is designed to show not just the average, but the full shape of every sign’s emotional distribution across all its horoscopes. If any sign has a genuinely different cosmic personality, it should show up as a different shaped curve. A sign that gets more doom should lean left. A sign that gets nonstop positivity should lean right. A sign with wild inconsistency should spread out.
+Spoiler: the zodiac had one job, and apparently that job was to make every sign feel almost exactly the same. But let the plot expose it.
+
+```{r, echo = FALSE}
+#| label: viz2-ridgeline
+#| fig-width: 12
+#| fig-height: 9
+#| fig-cap: "Full distribution of daily horoscope sentiment scores per zodiac sign. White dot = median. Signs grouped by element. Nearly identical distributions across all 12 signs tell the real story."
+
+element_colors_ridge <- c(
+  "Aries"       = "#E24B4A", "Leo"         = "#D85A30",
+  "Sagittarius" = "#BA7517", "Taurus"      = "#639922",
+  "Virgo"       = "#1D9E75", "Capricorn"   = "#5F5E5A",
+  "Gemini"      = "#EF9F27", "Libra"       = "#7F77DD",
+  "Aquarius"    = "#378ADD", "Cancer"      = "#85B7EB",
+  "Scorpio"     = "#993556", "Pisces"      = "#D4537E"
+)
+
+ggplot(sentiment_per_entry,
+       aes(x = entry_sentiment, y = sign, fill = sign)) +
+
+  # Geom 1: density ridgelines
+  geom_density_ridges(
+    alpha          = 0.78,
+    scale          = 1.3,
+    rel_min_height = 0.01,
+    bandwidth      = 0.18,
+    show.legend    = FALSE
+  ) +
+
+  # Geom 2: vertical zero reference line
+  geom_vline(
+    xintercept = 0, linetype = "dashed",
+    color = "gray25", linewidth = 0.9
+  ) +
+
+  # Geom 3: median dot per sign
+  geom_point(
+    data        = sign_medians,
+    aes(x = med, y = sign),
+    color       = "white",
+    size        = 2.8,
+    show.legend = FALSE,
+    inherit.aes = FALSE
+  ) +
+
+  # Geom 4: median value label
+  geom_text(
+    data        = sign_medians,
+    aes(x = med, y = sign,
+        label = sprintf("%.2f", med)),
+    vjust       = -2.0,
+    size        = 2.8,
+    color       = "gray20",
+    fontface    = "bold",
+    show.legend = FALSE,
+    inherit.aes = FALSE
+  ) +
+  scale_fill_manual(values = element_colors_ridge) +
+  scale_x_continuous(
+    breaks = seq(-2, 2, by = 0.5),
+    labels = function(x) ifelse(x == 0, "0\n(Neutral)", as.character(x))
+  ) +
+    # Element labels
+ annotate("text", x = 2.75, y = 11.5, label = "FIRE",
+           color = "#D85A30", fontface = "bold", size = 3.4, hjust = 0) +
+  annotate("text", x = 2.75, y = 8.5,  label = "EARTH",
+           color = "#3B6D11", fontface = "bold", size = 3.4, hjust = 0) +
+  annotate("text", x = 2.75, y = 5.5,  label = "AIR",
+           color = "#534AB7", fontface = "bold", size = 3.4, hjust = 0) +
+  annotate("text", x = 2.75, y = 2.5,  label = "WATER",
+           color = "#185FA5", fontface = "bold", size = 3.4, hjust = 0) +
+
+  coord_cartesian(clip = "off") +
+
+  labs(
+    title    = "Every Sign Feels the Same",
+    subtitle = "Full distribution of daily sentiment scores per zodiac sign.\nWhite dot = median. If signs were truly different, these shapes would look very different from each other.",
+    x        = "Daily horoscope sentiment (AFINN score)",
+    y        = NULL,
+    caption  = "Source: Daily Horoscopes Dataset (Kaggle) | Sentiment: AFINN Lexicon | Analysis: Your Names"
+  ) +
+  theme_ridges(font_size = 12, grid = FALSE) +
+  theme(
+    plot.title    = element_text(face = "bold", size = 18, margin = margin(b = 4)),
+    plot.subtitle = element_text(size = 11, color = "gray40", margin = margin(b = 10)),
+    plot.caption  = element_text(size = 9,  color = "gray50", margin = margin(t = 10)),
+    axis.text.y   = element_text(size = 11, face = "bold"),
+    axis.text.x   = element_text(size = 10),
+    plot.margin   = margin(10, 80, 10, 10)
+  )
+```
+The ridgeline plot above shows the full picture. Each colored ridge represents the complete distribution of daily sentiment scores for one zodiac sign every single horoscope entry stacked into a density curve. The white dot marks the median. Signs are grouped and ordered by element: Fire at the top, Water at the bottom.
+Here is what a genuinely personalized astrology system would look like in this chart: chaos. Scorpio's curve would be wider, darker, skewed left reflecting a sign that genuinely gets more intense and negative language. Leo's would peak further right, reflecting a sign that truly gets more sunshine and glory. Cancer's would be flatter and more spread out, reflecting emotional inconsistency. The Fire group would look different from the Water group. The shapes would tell twelve different stories.
+Instead, every single ridge looks like a copy of the one above it just in a different color. Twelve smooth, symmetric, bell-shaped humps, all peaking between 1.2 and 1.3, all with nearly identical widths, all starting and ending at roughly the same points on the x-axis. The dashed line at zero marks the neutral boundary between positive and negative sentiment. Not a single sign's distribution comes close to crossing it. Every sign lives entirely in positive territory, clustered in the same narrow band, shaped exactly the same way.
+The most "negative" sign Cancer at 1.15 has a curve that is virtually indistinguishable from the most "positive" sign Leo at 1.30. If you removed the labels and the colors, you could not tell which ridge belonged to which sign. Fire signs do not burn hotter. Water signs do not run deeper. They all just... float at 1.25, give or take, forever.
+The title of this plot is not an exaggeration. Every sign genuinely feels the same.
+
+```{r, echo = FALSE}
+#| label: distribution-stats
+
+sentiment_per_entry |>
+  group_by(sign) |>
+  summarise(
+    median_sentiment = round(median(entry_sentiment, na.rm = TRUE), 3),
+    sd_sentiment     = round(sd(entry_sentiment,     na.rm = TRUE), 3),
+    pct_positive     = round(mean(entry_sentiment > 0, na.rm = TRUE) * 100, 1)
+  ) |>
+  arrange(median_sentiment)|>
+  kable (caption = "Median Sentiment")
+```
+
+The numbers behind the ridgeline plot make the story even clearer. The table above shows three statistics for each sign: the median sentiment score, the standard deviation (how spread out the scores are), and the percentage of horoscope entries that scored positively.
+Every single number in this table is remarkable not because of how different the signs are, but because of how identical they are.
+The median scores range from 1.146 for Cancer to 1.302 for Leo. That is a difference of 0.156 points separating the "most negative" sign from the "most positive" sign in the entire zodiac. To put that in human terms: if sentiment were a restaurant rating out of ten, Cancer gets a 6.15 and Leo gets a 6.30. Same restaurant. Same food. Different table.
+The standard deviations are even more striking. Every sign sits between 0.402 and 0.437 essentially identical spread. No sign is more emotionally volatile than another. No sign gets wilder swings of fortune. The cosmic variance is distributed with almost supernatural fairness across all twelve signs. And then there is the percentage of positive entries. Taurus and Aquarius scored positive on 100% of days — not a single negative horoscope in the entire dataset. The lowest was Cancer, Sagittarius, Scorpio, and Aries at 98.9% positive. Meaning even the "gloomiest" signs in astrology received positive sentiment on 989 out of every 1000 days.
+The universe does not do bad days. It does not do warnings. It does not do honesty. It serves mild positivity at a rate of approximately 99.2% not because your sign is special, but because the horoscope machine is stuck on “encouraging.
+
+```{r, echo = FALSE}
+avg_pct <- round(mean(ruling_planet_summary$pct_ruling, na.rm = TRUE), 1)
+cat("\nAverage % of planet mentions = ruling planet:", avg_pct, "%\n")
+cat("Expected if random across 10 planets: 10%\n")
+cat("Actual boost:", avg_pct - 10, "percentage points.\n")
+```
 ### The Ruling Planet Verdict: 
 We saved the most direct finding for last.
 ```{r, echo= FALSE}
@@ -440,20 +612,14 @@ ruling_planet_summary |>
   select(sign, ruling_planet, pct_ruling, verdict) |>
   kable(caption = "Ruling Planet")
 
-
-```
-
-```{r, echo = FALSE}
-avg_pct <- round(mean(ruling_planet_summary$pct_ruling, na.rm = TRUE), 1)
-cat("\nAverage % of planet mentions = ruling planet:", avg_pct, "%\n")
-cat("Expected if random across 10 planets: 10%\n")
-cat("Actual boost:", avg_pct - 10, "percentage points.\n")
-```
-
 The table above answers astrology’s most specific and testable claim: does your ruling planet actually show up more often in your horoscope? The verdict column says it all.
 Leo gets a “Somewhat yes” 50% of planet mentions in Leo horoscopes refer to the sun, Leo’s ruling body. Cancer also gets a “Somewhat yes,” with 37.5% of its planet mentions referring to the moon. At first, this looks like evidence for astrology. But then you remember that the sun and moon together made up nearly 80% of all planetary mentions across every sign. So Leo and Cancer are not exactly getting special treatment. They just got lucky because their ruling bodies are the horoscope writers’ favorite celebrities. After those two, the table becomes a clean sweep of “Not really.” Pisces manages 9.1% for Neptune, which is technically below the 10% we would expect from random chance if all ten planets were mentioned equally. And then nine signs in a row Aquarius, Aries, Capricorn, Gemini, Libra, Sagittarius, Scorpio, Taurus, and Virgo all sit at exactly 0.0%. Their ruling planets were not mentioned in their horoscopes at all. Not once. Uranus, Mars, Saturn, Mercury, Venus, Jupiter, and Pluto did not even get a cameo.
 The average ruling planet mention rate across all 12 signs is 8.1% not only failing to beat the random baseline of 10%, but actually falling 1.9 percentage points below it. In other words, the cosmos is not giving your ruling planet special treatment. It is underrepresenting it compared to chance.
 So the final verdict is pretty clear: astrology promised a personalized cosmic experience, but the data found a very small cast list. The sun and moon got lead roles, Neptune got a supporting role, and everyone else was apparently cut from the movie.
+  
+
+
+
 
 
 
