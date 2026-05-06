@@ -1,7 +1,7 @@
 ---
 title: "Are Horoscopes Just Vague Nonsense? (Spoiler: Yes.)"
 format: pdf
-name: "Tasnim Ara Siddique and Tahana Akram"
+author: "Tasnim Ara Siddique and Tahana Akram"
 ---
 
 Let me paint you a picture. It's 8 AM. You're barely conscious, coffee in hand, and you open your horoscope app. It tells you: "Today is a powerful day for reflection. Your energy is shifting. Trust the process."
@@ -74,7 +74,6 @@ horoscopes <- horoscopes_raw |>
 cat("Total horoscopes loaded:", nrow(horoscopes), "\n")
 cat("Date range:", format(min(horoscopes$date)), "to",
     format(max(horoscopes$date)), "\n")
-cat("Signs:", paste(sort(unique(horoscopes$sign)), collapse = ", "), "\n")
 ```
 
 Before any analysis, we had to clean things up. We used str_to_title() to fix the capitalization on sign names, turning "aries" into "Aries" like a civilized dataset and converted the numeric date format into actual R dates using lubridate. We then filtered to keep only valid zodiac signs, dropped any rows with missing horoscope text, and extracted the month and season from each date for use in our time-based analysis.
@@ -374,7 +373,7 @@ scale_fill_gradient2(
     subtitle = "Mean sentiment score per zodiac sign per month, grouped by element.\nScores cluster between 1.0 and 1.4 across all signs and months the cosmos, apparently, is relentlessly mild.",
     x        = NULL,
     y        = NULL,
-    caption  = "Source: Daily Horoscopes Dataset (Kaggle) | Sentiment: AFINN Lexicon | Analysis: Your Names"
+    caption  = "Source: Daily Horoscopes Dataset (Kaggle) | Sentiment: AFINN Lexicon"
   ) +
 
   theme_minimal(base_size = 12) +
@@ -544,7 +543,7 @@ ggplot(sentiment_per_entry,
     subtitle = "Full distribution of daily sentiment scores per zodiac sign.\nWhite dot = median. If signs were truly different, these shapes would look very different from each other.",
     x        = "Daily horoscope sentiment (AFINN score)",
     y        = NULL,
-    caption  = "Source: Daily Horoscopes Dataset (Kaggle) | Sentiment: AFINN Lexicon | Analysis: Your Names"
+    caption  = "Source: Daily Horoscopes Dataset (Kaggle) | Sentiment: AFINN Lexicon"
   ) +
   theme_ridges(font_size = 12, grid = FALSE) +
   theme(
