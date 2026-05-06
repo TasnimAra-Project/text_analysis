@@ -455,8 +455,12 @@ sign_medians <- sentiment_per_entry |>
   group_by(sign, element) |>
   summarise(med = median(entry_sentiment, na.rm = TRUE), .groups = "drop")
 
-cat("Element labels check:\n")
-sign_medians |> select(sign, element, med) |> print(n = 12)
+sign_medians |>
+  kable(
+    col.names = c("Sign", "Element", "Median Sentiment"),
+    digits = 3,
+    caption = "Median Sentiment by Sign and Element"
+  )
 ```
 
 Every single sign sits between 1.15 and 1.30. Water signs, Air signs, Earth signs, Fire signs all of them are within 0.15 points of each other. Cancer is the lowest at 1.15, and both Leo and Virgo tie for the highest at 1.30. The gap between the most negative sign and the most positive sign in the entire zodiac is smaller than the difference between “good” and “sure, I guess.” But medians only tell part of the story. Maybe some signs are hiding more drama underneath. Maybe Scorpio has a darker emotional range. Maybe Leo is more consistently positive. Maybe Pisces is quietly going through it in the background.
@@ -604,7 +608,7 @@ ruling_planet_summary |>
 
 The table above answers astrology’s most specific and testable claim: does your ruling planet actually show up more often in your horoscope? The verdict column says it all.
 Leo gets a “Somewhat yes” 50% of planet mentions in Leo horoscopes refer to the sun, Leo’s ruling body. Cancer also gets a “Somewhat yes,” with 37.5% of its planet mentions referring to the moon. At first, this looks like evidence for astrology. But then you remember that the sun and moon together made up nearly 80% of all planetary mentions across every sign. So Leo and Cancer are not exactly getting special treatment. They just got lucky because their ruling bodies are the horoscope writers’ favorite celebrities. After those two, the table becomes a clean sweep of “Not really.” Pisces manages 9.1% for Neptune, which is technically below the 10% we would expect from random chance if all ten planets were mentioned equally. And then nine signs in a row Aquarius, Aries, Capricorn, Gemini, Libra, Sagittarius, Scorpio, Taurus, and Virgo all sit at exactly 0.0%. Their ruling planets were not mentioned in their horoscopes at all. Not once. Uranus, Mars, Saturn, Mercury, Venus, Jupiter, and Pluto did not even get a cameo.
-The average ruling planet mention rate across all 12 signs is 8.1% not only failing to beat the random baseline of 10%, but actually falling 1.9 percentage points below it. In other words, the cosmos is not giving your ruling planet special treatment. It is underrepresenting it compared to chance.
+The average ruling planet mention rate across all 12 signs is 8.1% not only failing to beat the random baseline of 10%, but actually falling 1.9 percentage points below it. In other words, the cosmos is not giving your ruling planet special treatment. It is under representing it compared to chance.
 So the final verdict is pretty clear: astrology promised a personalized cosmic experience, but the data found a very small cast list. The sun and moon got lead roles, Neptune got a supporting role, and everyone else was apparently cut from the movie.
   
 ### Conclusion
@@ -612,22 +616,7 @@ After analyzing 21,959 horoscope predictions across all 12 zodiac signs, the dat
 So here is the final verdict: horoscopes are not trustworthy as predictions, personality readings, or cosmic advice. They are vague, recycled, overly positive paragraphs dressed up in zodiac glitter. They sound personal because they are written broadly enough for anyone to relate to them. And yet, people still read them because they feel good. That is where the Barnum effect comes in: our brains are really good at taking vague statements and saying, “Wait… that is so me.” The stars did not personally write your horoscope. Your brain just has excellent imagination and questionable fact-checking.
 So, read your horoscope if it makes your morning more fun. Just do not let it make your decisions. Because based on this data, astrology is less “written in the stars” and more “written once, copied twelve times, and sprinkled with moon dust.”
 
-
-
-
-
-
-
-
-
 # References/Sources
 
-* web link/document title
-
-* web link/document title
-
-* web link/document title
-
-* add more if needed
-
+* https://www.kaggle.com/datasets/shahp7575/horoscopes
 
