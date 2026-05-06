@@ -273,6 +273,155 @@ To put that in perspective, that gap is so small it is basically the universe wh
 No sign gets warned of hardship. No sign gets told things will be genuinely difficult. The AFINN scores suggest that horoscopes, regardless of sign, are designed to make you feel vaguely good not amazing, not devastated, just emotionally moisturized enough to come back tomorrow.
 So if you were hoping astrology would expose one zodiac sign as cursed, sorry. The data says everyone is fine. Suspiciously fine. The cosmos, it turns out, has the emotional range of a motivational poster that says “You’ve got this” in cursive.
 
+## TF-IDF: What Actually Makes Each Sign "Unique"?
+After all that sentiment analysis sunshine, we wanted to see if the actual words had any real personality. Maybe Scorpio gets darker, more intense vocabulary while Libra gets soft relationship language. Maybe Aries gets bold action words while Pisces gets poetry and tears.
+Basically, we wanted to know: if we removed the zodiac label, would the horoscope still have a personality, or would it just be a vague paragraph wearing sunglasses? That is where TF-IDF comes in. TF-IDF stands for Term Frequency-Inverse Document Frequency. In simple English, it finds words that show up a lot for one specific sign but rarely for the others. A high TF-IDF score means a word is actually distinctive to that sign almost like that sign’s linguistic fingerprint. A low score means the word is so common across all signs that it does not make the sign unique at all.
+
+```{r, echo = FALSE}
+tfidf_signs <- horoscope_tokens |>
+  count(sign, word, sort = TRUE) |>
+  bind_tf_idf(word, sign, n) |>
+  group_by(sign) |>
+  slice_max(tf_idf, n = 6) |>
+  ungroup() |>
+  mutate(sign = factor(sign, levels = c(
+    "Aries","Taurus","Gemini","Cancer","Leo","Virgo",
+    "Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"
+  )))
+
+# Peek at top unique words per sign
+tfidf_signs |>
+  group_by(sign) |>
+  slice_max(tf_idf, n = 3) |>
+  select(sign, word, tf_idf) |>
+  mutate(tf_idf = round(tf_idf, 4))|>
+  
+  kable(caption = "Peek at top unique words per sign")
+```
+
+We computed TF-IDF scores for every word across all 12 signs and pulled the top results. The findings were, to put it kindly, not great for astrology. The most uniquely “Aries” word in the entire dataset? “aries.” With a TF-IDF score of 0.0211 far higher than anything else. The second most unique Aries word was “refurnishing” at 0.0003. Third was “creeping.” Similarly, the most uniquely Taurus word was “taurus” at 0.0212, followed distantly by “gateway” and “placid.” Gemini’s top word? “gemini.” Followed by “gray” and “atmospheric.” The pattern is impossible to miss. The single most distinctive thing about each sign’s horoscope is that it sometimes says the sign’s own name. After that, the “unique” vocabulary drops to almost zero words so rare and random that they seem to show up by accident, like someone spilled a Scrabble bag into the horoscope app.
+In other words, the only thing that makes a Scorpio horoscope sound like a Scorpio horoscope is the word “Scorpio.” Remove the name, and you cannot tell which sign you are reading. So astrology’s personalization strategy is basically the same as serving the same soup in twelve different bowls. Technically different signs. Same cosmic broth.
+
+### Visualization 1: The Cosmic Mood Calendar
+The heatmap below shows the mean AFINN sentiment score for each of the 12 zodiac signs across every month of the year. Each cell represents the average emotional tone of all horoscopes written for that sign in that month green means more positive, coral means more negative, and beige means the universe shrugged.
+
+```{r, echo = FALSE}
+#| label: viz1-heatmap
+#| fig-width: 13
+#| fig-height: 7
+#| fig-cap: "Mean AFINN sentiment score per zodiac sign per month. Signs are grouped by element. Scores near zero = near-neutral language — which describes almost everything."
+
+ggplot(sentiment_monthly,
+       aes(x = month, y = sign, fill = mean_sentiment)) +
+
+  # Geom 1: main heatmap tiles
+  geom_tile(color = "white", linewidth = 0.5) +
+
+  # Geom 2: sentiment value labels inside tiles
+  geom_text(
+    aes(label = sprintf("%.2f", mean_sentiment),
+        color  = abs(mean_sentiment) > 0.2),
+    size = 2.8, fontface = "bold", show.legend = FALSE
+  ) +
+
+  # Geom 3: element group dividers
+  geom_hline(
+    yintercept = c(3.5, 6.5, 9.5),
+    color = "gray25", linewidth = 1, linetype = "dashed"
+  ) +
+
+  # FIX 1: November outlier annotation — draws reader's eye to the only real variation
+  annotate("rect",
+    xmin = 10.5, xmax = 11.5,
+    ymin = 0.5, ymax = 12.5,
+    fill = NA, color = "gray30", linewidth = 0.8, linetype = "solid"
+  ) +
+  annotate("text",
+    x = 11, y = 13,
+    label = "Most variation\nthis month",
+    size = 2.6, color = "gray30", fontface = "italic",
+    hjust = 0.5, vjust = 0
+  ) +
+
+  # Color scale: diverging from negative (coral) to positive (teal)
+  scale_fill_gradient2(
+    low      = "#993C1D",
+    mid      = "#F1EFE8",
+    high     = "#085041",
+    midpoint = 0,
+    limits   = c(-0.5, 1.6),       # FIX 2: upper limit raised to actual data max (~1.54)
+    oob      = scales::squish,
+    name     = "Mean AFINN sentiment",
+    breaks   = c(-0.4, 0, 0.8, 1.54),          # FIX 2: breaks reflect actual data range
+    labels   = c("−0.4", "0 (neutral)", "0.8", "1.54 (max)")
+  ) +
+
+  scale_color_manual(values = c("TRUE" = "gray10", "FALSE" = "gray55")) +
+
+  # FIX 3: element labels use Inf instead of magic number 13.2
+  annotate("text", x = Inf, y = 2,  label = "FIRE",
+           color = "#D85A30", fontface = "bold", size = 3.2, hjust = -0.3) +
+  annotate("text", x = Inf, y = 5,  label = "EARTH",
+           color = "#3B6D11", fontface = "bold", size = 3.2, hjust = -0.3) +
+  annotate("text", x = Inf, y = 8,  label = "AIR",
+           color = "#534AB7", fontface = "bold", size = 3.2, hjust = -0.3) +
+  annotate("text", x = Inf, y = 11, label = "WATER",
+           color = "#185FA5", fontface = "bold", size = 3.2, hjust = -0.3) +
+
+  scale_x_discrete(expand = expansion(add = c(0.5, 1.8))) +
+  coord_cartesian(clip = "off") +
+
+  labs(
+    title    = "The Cosmic Mood Calendar",
+    subtitle = "Mean sentiment score per zodiac sign per month — grouped by element.\nScores cluster between 1.0 and 1.4 across all signs and months — the cosmos, apparently, is relentlessly mild.",
+    x        = NULL,
+    y        = NULL,
+    caption  = "Source: Daily Horoscopes Dataset (Kaggle) | Sentiment: AFINN Lexicon | Analysis: Your Names"
+  ) +
+
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title       = element_text(face = "bold", size = 18, margin = margin(b = 4)),
+    plot.subtitle    = element_text(size = 11, color = "gray40", margin = margin(b = 10)),
+    plot.caption     = element_text(size = 9,  color = "gray50", margin = margin(t = 10)),
+    axis.text.y      = element_text(size = 11, face = "bold"),
+    axis.text.x      = element_text(size = 10),
+    legend.position  = "bottom",
+    legend.key.width = unit(2.2, "cm"),
+    legend.title     = element_text(size = 10),
+    panel.grid       = element_blank(),
+    plot.margin      = margin(10, 70, 10, 10)
+  )
+```
+
+Signs are grouped by their astrological element: Fire signs (Aries, Leo, Sagittarius) at the bottom, Earth signs (Taurus, Virgo, Capricorn) above them, Air signs (Gemini, Libra, Aquarius) next, and Water signs (Cancer, Scorpio, Pisces) at the top. If elements actually meant something if Fire signs really do burn brighter and Water signs really do run deeper you would expect to see clear color differences between the element groups. You would expect drama. You would expect variation.
+What you actually get is a grid that looks like someone spilled the same cup of green tea across 144 cells.
+Almost every single tile sits between 1.0 and 1.4 on the AFINN scale. The entire heatmap is a nearly uniform shade of muted teal mildly positive, relentlessly consistent, and completely indistinguishable between signs and months. Fire signs do not burn brighter than Water signs. Summer does not feel different from winter. Leo in July looks almost identical to Pisces in February.
+The one genuinely interesting moment in the entire calendar is November which we highlighted with a box because it shows the most variation of any month. Cancer in November dips to -0.19, the only negative value in the entire dataset. Scorpio hits 0.41. That single month contains more variation than the other eleven months combined. And even then, the scale of that "variation" is less than two points on a ten-point range.
+In summary, the heatmap looks less like astrology and more like 144 versions of “you’re doing great, sweetie,” with November quietly having a breakdown in the corner.
+
+To make the uniformity concrete, we calculated the full sentiment range across every sign and every month combined. 
+```{r, echo = FALSE}
+#| label: heatmap-insight
+
+overall_range <- sentiment_monthly |>
+  summarise(
+    min_s  = min(mean_sentiment),
+    max_s  = max(mean_sentiment),
+    spread = round(max(mean_sentiment) - min(mean_sentiment), 3)
+  )
+
+cat("Full sentiment range across all signs and all months:\n")
+cat(overall_range$min_s, "to", overall_range$max_s, "\n")
+cat("Total spread:", overall_range$spread,
+    "points — on a scale of -5 to +5.\n")
+cat("That is a", round(overall_range$spread / 10 * 100, 1),
+    "% swing across the entire year for all 12 signs.\n")
+```
+The most negative cell in the entire heatmap was -0.19 — Cancer in November, the lone rebel of the dataset. The most positive was 1.544. The total spread between the absolute worst and absolute best month for any sign? 1.734 points.
+On a scale that runs from -5 to +5  a full ten-point range all 12 signs across all 12 months managed to produce only a 17.3% swing in emotional tone. The entire year of cosmic guidance, for all of humanity's zodiac signs combined, fits comfortably into less than one fifth of the available emotional spectrum.
+Think about what that means. The AFINN scale has room for words like "catastrophic," "devastating," and "horrible" at the bottom, and "outstanding," "superb," and "ecstatic" at the top. Horoscopes use almost none of it. They park themselves in a tiny band of mild positivity and never leave. No sign is ever told things will be truly terrible. No sign is ever told things will be genuinely spectacular. Everyone gets the same lukewarm cosmic optimism, month after month, sign after sign.
+The universe, it turns out, does not do extremes. It does not do drama. It does not do honesty. It does mildly encouraging and it does it for everyone, equally, forever.
 
 ### Visualization 2: Every Sign Feels the Same
 Before the ridgeline plot enters the chat, we need to look at the table above. It shows the median daily sentiment score for each of the 12 zodiac signs, grouped by element. And honestly, the numbers are so similar they look like they were all afraid to be different.
@@ -321,8 +470,6 @@ sign_medians <- sentiment_per_entry |>
 cat("Element labels check:\n")
 sign_medians |> select(sign, element, med) |> print(n = 12)
 ```
-
-
 
 
 
