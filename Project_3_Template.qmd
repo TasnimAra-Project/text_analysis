@@ -424,9 +424,36 @@ On a scale that runs from -5 to +5  a full ten-point range all 12 signs across a
 Think about what that means. The AFINN scale has room for words like "catastrophic," "devastating," and "horrible" at the bottom, and "outstanding," "superb," and "ecstatic" at the top. Horoscopes use almost none of it. They park themselves in a tiny band of mild positivity and never leave. No sign is ever told things will be truly terrible. No sign is ever told things will be genuinely spectacular. Everyone gets the same lukewarm cosmic optimism, month after month, sign after sign.
 The universe, it turns out, does not do extremes. It does not do drama. It does not do honesty. It does mildly encouraging and it does it for everyone, equally, forever.
 
+### The Ruling Planet Verdict: 
+We saved the most direct finding for last.
+```{r, echo= FALSE}
+#| label: ruling-planet-final
+
+ruling_planet_summary |>
+  mutate(
+    verdict = case_when(
+      pct_ruling > 20 ~ "Somewhat yes",
+      pct_ruling > 12 ~ "Marginally",
+      TRUE            ~ "Not really"
+    )
+  ) |>
+  select(sign, ruling_planet, pct_ruling, verdict) |>
+  kable(caption = "Ruling Planet")
 
 
+```
 
+```{r, echo = FALSE}
+avg_pct <- round(mean(ruling_planet_summary$pct_ruling, na.rm = TRUE), 1)
+cat("\nAverage % of planet mentions = ruling planet:", avg_pct, "%\n")
+cat("Expected if random across 10 planets: 10%\n")
+cat("Actual boost:", avg_pct - 10, "percentage points.\n")
+```
+
+The table above answers astrology’s most specific and testable claim: does your ruling planet actually show up more often in your horoscope? The verdict column says it all.
+Leo gets a “Somewhat yes” 50% of planet mentions in Leo horoscopes refer to the sun, Leo’s ruling body. Cancer also gets a “Somewhat yes,” with 37.5% of its planet mentions referring to the moon. At first, this looks like evidence for astrology. But then you remember that the sun and moon together made up nearly 80% of all planetary mentions across every sign. So Leo and Cancer are not exactly getting special treatment. They just got lucky because their ruling bodies are the horoscope writers’ favorite celebrities. After those two, the table becomes a clean sweep of “Not really.” Pisces manages 9.1% for Neptune, which is technically below the 10% we would expect from random chance if all ten planets were mentioned equally. And then nine signs in a row Aquarius, Aries, Capricorn, Gemini, Libra, Sagittarius, Scorpio, Taurus, and Virgo all sit at exactly 0.0%. Their ruling planets were not mentioned in their horoscopes at all. Not once. Uranus, Mars, Saturn, Mercury, Venus, Jupiter, and Pluto did not even get a cameo.
+The average ruling planet mention rate across all 12 signs is 8.1% not only failing to beat the random baseline of 10%, but actually falling 1.9 percentage points below it. In other words, the cosmos is not giving your ruling planet special treatment. It is underrepresenting it compared to chance.
+So the final verdict is pretty clear: astrology promised a personalized cosmic experience, but the data found a very small cast list. The sun and moon got lead roles, Neptune got a supporting role, and everyone else was apparently cut from the movie.
 
 
 
