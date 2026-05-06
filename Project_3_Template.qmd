@@ -310,7 +310,7 @@ The heatmap below shows the mean AFINN sentiment score for each of the 12 zodiac
 #| label: viz1-heatmap
 #| fig-width: 13
 #| fig-height: 7
-#| fig-cap: "Mean AFINN sentiment score per zodiac sign per month. Signs are grouped by element. Scores near zero = near-neutral language — which describes almost everything."
+#| fig-cap: "Mean AFINN sentiment score per zodiac sign per month. Signs are grouped by element. Scores near zero = near-neutral language which describes almost everything."
 
 ggplot(sentiment_monthly,
        aes(x = month, y = sign, fill = mean_sentiment)) +
@@ -374,7 +374,7 @@ ggplot(sentiment_monthly,
 
   labs(
     title    = "The Cosmic Mood Calendar",
-    subtitle = "Mean sentiment score per zodiac sign per month — grouped by element.\nScores cluster between 1.0 and 1.4 across all signs and months — the cosmos, apparently, is relentlessly mild.",
+    subtitle = "Mean sentiment score per zodiac sign per month, grouped by element.\nScores cluster between 1.0 and 1.4 across all signs and months the cosmos, apparently, is relentlessly mild.",
     x        = NULL,
     y        = NULL,
     caption  = "Source: Daily Horoscopes Dataset (Kaggle) | Sentiment: AFINN Lexicon | Analysis: Your Names"
@@ -415,11 +415,11 @@ overall_range <- sentiment_monthly |>
 cat("Full sentiment range across all signs and all months:\n")
 cat(overall_range$min_s, "to", overall_range$max_s, "\n")
 cat("Total spread:", overall_range$spread,
-    "points — on a scale of -5 to +5.\n")
+    "points on a scale of -5 to +5.\n")
 cat("That is a", round(overall_range$spread / 10 * 100, 1),
     "% swing across the entire year for all 12 signs.\n")
 ```
-The most negative cell in the entire heatmap was -0.19 — Cancer in November, the lone rebel of the dataset. The most positive was 1.544. The total spread between the absolute worst and absolute best month for any sign? 1.734 points.
+The most negative cell in the entire heatmap was -0.19, Cancer in November, the lone rebel of the dataset. The most positive was 1.544. The total spread between the absolute worst and absolute best month for any sign? 1.734 points.
 On a scale that runs from -5 to +5  a full ten-point range all 12 signs across all 12 months managed to produce only a 17.3% swing in emotional tone. The entire year of cosmic guidance, for all of humanity's zodiac signs combined, fits comfortably into less than one fifth of the available emotional spectrum.
 Think about what that means. The AFINN scale has room for words like "catastrophic," "devastating," and "horrible" at the bottom, and "outstanding," "superb," and "ecstatic" at the top. Horoscopes use almost none of it. They park themselves in a tiny band of mild positivity and never leave. No sign is ever told things will be truly terrible. No sign is ever told things will be genuinely spectacular. Everyone gets the same lukewarm cosmic optimism, month after month, sign after sign.
 The universe, it turns out, does not do extremes. It does not do drama. It does not do honesty. It does mildly encouraging and it does it for everyone, equally, forever.
@@ -437,13 +437,13 @@ entry_sentiment <- horoscope_tokens |>
   group_by(sign, date) |>
   summarise(entry_sentiment = mean(value), .groups = "drop")
 
-# Join back to main data — clean up duplicate columns from earlier zodiac_meta join
+# Join back to main data clean up duplicate columns from earlier zodiac_meta join
 sentiment_per_entry <- horoscopes |>
   mutate(sign = str_to_title(str_trim(sign))) |>
   left_join(entry_sentiment, by = c("sign", "date")) |>
   drop_na(entry_sentiment) |>
   left_join(zodiac_meta, by = "sign") |>
-  # horoscopes already had element.x from earlier join — keep it, drop duplicate
+  # horoscopes already had element.x from earlier join keep it, drop duplicate
   rename(
     element       = element.x,
     modality      = modality.x,
@@ -588,18 +588,19 @@ sentiment_per_entry |>
 The numbers behind the ridgeline plot make the story even clearer. The table above shows three statistics for each sign: the median sentiment score, the standard deviation (how spread out the scores are), and the percentage of horoscope entries that scored positively.
 Every single number in this table is remarkable not because of how different the signs are, but because of how identical they are.
 The median scores range from 1.146 for Cancer to 1.302 for Leo. That is a difference of 0.156 points separating the "most negative" sign from the "most positive" sign in the entire zodiac. To put that in human terms: if sentiment were a restaurant rating out of ten, Cancer gets a 6.15 and Leo gets a 6.30. Same restaurant. Same food. Different table.
-The standard deviations are even more striking. Every sign sits between 0.402 and 0.437 essentially identical spread. No sign is more emotionally volatile than another. No sign gets wilder swings of fortune. The cosmic variance is distributed with almost supernatural fairness across all twelve signs. And then there is the percentage of positive entries. Taurus and Aquarius scored positive on 100% of days — not a single negative horoscope in the entire dataset. The lowest was Cancer, Sagittarius, Scorpio, and Aries at 98.9% positive. Meaning even the "gloomiest" signs in astrology received positive sentiment on 989 out of every 1000 days.
+The standard deviations are even more striking. Every sign sits between 0.402 and 0.437 essentially identical spread. No sign is more emotionally volatile than another. No sign gets wilder swings of fortune. The cosmic variance is distributed with almost supernatural fairness across all twelve signs. And then there is the percentage of positive entries. Taurus and Aquarius scored positive on 100% of days not a single negative horoscope in the entire dataset. The lowest was Cancer, Sagittarius, Scorpio, and Aries at 98.9% positive. Meaning even the "gloomiest" signs in astrology received positive sentiment on 989 out of every 1000 days.
 The universe does not do bad days. It does not do warnings. It does not do honesty. It serves mild positivity at a rate of approximately 99.2% not because your sign is special, but because the horoscope machine is stuck on “encouraging.
 
-```{r, echo = FALSE}
+```{r}
 avg_pct <- round(mean(ruling_planet_summary$pct_ruling, na.rm = TRUE), 1)
 cat("\nAverage % of planet mentions = ruling planet:", avg_pct, "%\n")
 cat("Expected if random across 10 planets: 10%\n")
 cat("Actual boost:", avg_pct - 10, "percentage points.\n")
 ```
+
 ### The Ruling Planet Verdict: 
 We saved the most direct finding for last.
-```{r, echo= FALSE}
+```{r}
 #| label: ruling-planet-final
 
 ruling_planet_summary |>
@@ -613,12 +614,12 @@ ruling_planet_summary |>
   select(sign, ruling_planet, pct_ruling, verdict) |>
   kable(caption = "Ruling Planet")
 ```
+
 The table above answers astrology’s most specific and testable claim: does your ruling planet actually show up more often in your horoscope? The verdict column says it all.
 Leo gets a “Somewhat yes” 50% of planet mentions in Leo horoscopes refer to the sun, Leo’s ruling body. Cancer also gets a “Somewhat yes,” with 37.5% of its planet mentions referring to the moon. At first, this looks like evidence for astrology. But then you remember that the sun and moon together made up nearly 80% of all planetary mentions across every sign. So Leo and Cancer are not exactly getting special treatment. They just got lucky because their ruling bodies are the horoscope writers’ favorite celebrities. After those two, the table becomes a clean sweep of “Not really.” Pisces manages 9.1% for Neptune, which is technically below the 10% we would expect from random chance if all ten planets were mentioned equally. And then nine signs in a row Aquarius, Aries, Capricorn, Gemini, Libra, Sagittarius, Scorpio, Taurus, and Virgo all sit at exactly 0.0%. Their ruling planets were not mentioned in their horoscopes at all. Not once. Uranus, Mars, Saturn, Mercury, Venus, Jupiter, and Pluto did not even get a cameo.
 The average ruling planet mention rate across all 12 signs is 8.1% not only failing to beat the random baseline of 10%, but actually falling 1.9 percentage points below it. In other words, the cosmos is not giving your ruling planet special treatment. It is underrepresenting it compared to chance.
 So the final verdict is pretty clear: astrology promised a personalized cosmic experience, but the data found a very small cast list. The sun and moon got lead roles, Neptune got a supporting role, and everyone else was apparently cut from the movie.
   
-
 ### Conclusion
 After analyzing 21,959 horoscope predictions across all 12 zodiac signs, the data gives us a pretty clear answer: horoscopes are not as personal as they pretend to be. Across every sign, the most common words are basically the same: love, energy, friends, home, and fun. The sentiment scores are also packed into a tiny range between 1.15 and 1.30, meaning every sign gets almost the exact same emotional treatment. Around 99% of horoscope entries are positive, so apparently the universe never has a bad day. Very suspicious. The TF-IDF results make it even funnier. The most uniquely “Scorpio” word in Scorpio horoscopes is… “Scorpio.” Groundbreaking. The most personalized thing about the horoscope is the label at the top. Without the zodiac sign name, these predictions lose their identity faster than Gemini changes plans. And then there is the ruling planet system, which is supposed to be one of astrology’s biggest claims. If ruling planets actually mattered in daily horoscopes, they should show up more often for their signs. But they do not. In fact, the average ruling planet mention rate is lower than what random chance would predict. So the stars are not just failing the assignment, they are turning in someone else’s homework.
 So here is the final verdict: horoscopes are not trustworthy as predictions, personality readings, or cosmic advice. They are vague, recycled, overly positive paragraphs dressed up in zodiac glitter. They sound personal because they are written broadly enough for anyone to relate to them. And yet, people still read them because they feel good. That is where the Barnum effect comes in: our brains are really good at taking vague statements and saying, “Wait… that is so me.” The stars did not personally write your horoscope. Your brain just has excellent imagination and questionable fact-checking.
