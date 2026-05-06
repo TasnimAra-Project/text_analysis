@@ -573,19 +573,6 @@ Instead, every single ridge looks like a copy of the one above it just in a diff
 The most "negative" sign Cancer at 1.15 has a curve that is virtually indistinguishable from the most "positive" sign Leo at 1.30. If you removed the labels and the colors, you could not tell which ridge belonged to which sign. Fire signs do not burn hotter. Water signs do not run deeper. They all just... float at 1.25, give or take, forever.
 The title of this plot is not an exaggeration. Every sign genuinely feels the same.
 
-```{r, echo = FALSE}
-#| label: distribution-stats
-
-sentiment_per_entry |>
-  group_by(sign) |>
-  summarise(
-    median_sentiment = round(median(entry_sentiment, na.rm = TRUE), 3),
-    sd_sentiment     = round(sd(entry_sentiment,     na.rm = TRUE), 3),
-    pct_positive     = round(mean(entry_sentiment > 0, na.rm = TRUE) * 100, 1)
-  ) |>
-  arrange(median_sentiment)|>
-  kable (caption = "Median Sentiment")
-```
 
 
 
