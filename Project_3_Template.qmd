@@ -394,7 +394,6 @@ ggplot(sentiment_monthly,
   )
 ```
 
-
 Signs are grouped by their astrological element: Fire signs (Aries, Leo, Sagittarius) at the bottom, Earth signs (Taurus, Virgo, Capricorn) above them, Air signs (Gemini, Libra, Aquarius) next, and Water signs (Cancer, Scorpio, Pisces) at the top. If elements actually meant something if Fire signs really do burn brighter and Water signs really do run deeper you would expect to see clear color differences between the element groups. You would expect drama. You would expect variation.
 What you actually get is a grid that looks like someone spilled the same cup of green tea across 144 cells.
 Almost every single tile sits between 1.0 and 1.4 on the AFINN scale. The entire heatmap is a nearly uniform shade of muted teal mildly positive, relentlessly consistent, and completely indistinguishable between signs and months. Fire signs do not burn brighter than Water signs. Summer does not feel different from winter. Leo in July looks almost identical to Pisces in February.
@@ -423,6 +422,55 @@ The most negative cell in the entire heatmap was -0.19 — Cancer in November, t
 On a scale that runs from -5 to +5  a full ten-point range all 12 signs across all 12 months managed to produce only a 17.3% swing in emotional tone. The entire year of cosmic guidance, for all of humanity's zodiac signs combined, fits comfortably into less than one fifth of the available emotional spectrum.
 Think about what that means. The AFINN scale has room for words like "catastrophic," "devastating," and "horrible" at the bottom, and "outstanding," "superb," and "ecstatic" at the top. Horoscopes use almost none of it. They park themselves in a tiny band of mild positivity and never leave. No sign is ever told things will be truly terrible. No sign is ever told things will be genuinely spectacular. Everyone gets the same lukewarm cosmic optimism, month after month, sign after sign.
 The universe, it turns out, does not do extremes. It does not do drama. It does not do honesty. It does mildly encouraging and it does it for everyone, equally, forever.
+
+### Visualization 2: Every Sign Feels the Same
+Before the ridgeline plot enters the chat, we need to look at the table above. It shows the median daily sentiment score for each of the 12 zodiac signs, grouped by element. And honestly, the numbers are so similar they look like they were all afraid to be different.
+
+```{r, include = FALSE}
+
+#| label: ridgeline-prep
+
+# Compute per-entry (per horoscope row) sentiment score
+entry_sentiment <- horoscope_tokens |>
+  inner_join(get_sentiments("afinn"), by = "word") |>
+  group_by(sign, date) |>
+  summarise(entry_sentiment = mean(value), .groups = "drop")
+
+# Join back to main data — clean up duplicate columns from earlier zodiac_meta join
+sentiment_per_entry <- horoscopes |>
+  mutate(sign = str_to_title(str_trim(sign))) |>
+  left_join(entry_sentiment, by = c("sign", "date")) |>
+  drop_na(entry_sentiment) |>
+  left_join(zodiac_meta, by = "sign") |>
+  # horoscopes already had element.x from earlier join — keep it, drop duplicate
+  rename(
+    element       = element.x,
+    modality      = modality.x,
+    sign_color    = sign_color.x,
+    ruling_planet = ruling_planet.x
+  ) |>
+  select(-ends_with(".y")) |>
+  # Signs ordered so Fire is TOP, Water is BOTTOM on the plot
+  # rev() flips them so ggridges draws Fire at top
+  mutate(
+    sign = factor(sign, levels = rev(c(
+      "Aries","Leo","Sagittarius",       # Fire   — rows 10,11,12
+      "Taurus","Virgo","Capricorn",      # Earth  — rows 7,8,9
+      "Gemini","Libra","Aquarius",       # Air    — rows 4,5,6
+      "Cancer","Scorpio","Pisces"        # Water  — rows 1,2,3
+    )))
+  )
+
+# Medians for annotation dots
+sign_medians <- sentiment_per_entry |>
+  group_by(sign, element) |>
+  summarise(med = median(entry_sentiment, na.rm = TRUE), .groups = "drop")
+
+# Verify everything looks right before plotting
+cat("Element labels check:\n")
+sign_medians |> select(sign, element, med) |> print(n = 12)
+```
+
 
 
 
