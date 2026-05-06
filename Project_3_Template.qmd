@@ -331,7 +331,7 @@ ggplot(sentiment_monthly,
     color = "gray25", linewidth = 1, linetype = "dashed"
   ) +
 
-  # FIX 1: November outlier annotation — draws reader's eye to the only real variation
+ 
   annotate("rect",
     xmin = 10.5, xmax = 11.5,
     ymin = 0.5, ymax = 12.5,
@@ -343,23 +343,20 @@ ggplot(sentiment_monthly,
     size = 2.6, color = "gray30", fontface = "italic",
     hjust = 0.5, vjust = 0
   ) +
-
-  # Color scale: diverging from negative (coral) to positive (teal)
-  scale_fill_gradient2(
+scale_fill_gradient2(
     low      = "#993C1D",
     mid      = "#F1EFE8",
     high     = "#085041",
     midpoint = 0,
-    limits   = c(-0.5, 1.6),       # FIX 2: upper limit raised to actual data max (~1.54)
+    limits   = c(-0.5, 1.6),       
     oob      = scales::squish,
     name     = "Mean AFINN sentiment",
-    breaks   = c(-0.4, 0, 0.8, 1.54),          # FIX 2: breaks reflect actual data range
+    breaks   = c(-0.4, 0, 0.8, 1.54),          
     labels   = c("−0.4", "0 (neutral)", "0.8", "1.54 (max)")
   ) +
 
   scale_color_manual(values = c("TRUE" = "gray10", "FALSE" = "gray55")) +
 
-  # FIX 3: element labels use Inf instead of magic number 13.2
   annotate("text", x = Inf, y = 2,  label = "FIRE",
            color = "#D85A30", fontface = "bold", size = 3.2, hjust = -0.3) +
   annotate("text", x = Inf, y = 5,  label = "EARTH",
@@ -402,16 +399,14 @@ The one genuinely interesting moment in the entire calendar is November which we
 In summary, the heatmap looks less like astrology and more like 144 versions of “you’re doing great, sweetie,” with November quietly having a breakdown in the corner.
 
 To make the uniformity concrete, we calculated the full sentiment range across every sign and every month combined. 
-```{r, echo = FALSE}
+```{r}
 #| label: heatmap-insight
-
 overall_range <- sentiment_monthly |>
   summarise(
     min_s  = min(mean_sentiment),
     max_s  = max(mean_sentiment),
     spread = round(max(mean_sentiment) - min(mean_sentiment), 3)
   )
-
 cat("Full sentiment range across all signs and all months:\n")
 cat(overall_range$min_s, "to", overall_range$max_s, "\n")
 cat("Total spread:", overall_range$spread,
@@ -427,23 +422,20 @@ The universe, it turns out, does not do extremes. It does not do drama. It does 
 ### Visualization 2: Every Sign Feels the Same
 Before the ridgeline plot enters the chat, we need to look at the table above. It shows the median daily sentiment score for each of the 12 zodiac signs, grouped by element. And honestly, the numbers are so similar they look like they were all afraid to be different.
 
-```{r, include = FALSE}
-
+```{r}
 #| label: ridgeline-prep
-
 # Compute per-entry (per horoscope row) sentiment score
 entry_sentiment <- horoscope_tokens |>
   inner_join(get_sentiments("afinn"), by = "word") |>
   group_by(sign, date) |>
   summarise(entry_sentiment = mean(value), .groups = "drop")
-
-# Join back to main data — clean up duplicate columns from earlier zodiac_meta join
+# Join back to main data, clean up duplicate columns from earlier zodiac_meta join
 sentiment_per_entry <- horoscopes |>
   mutate(sign = str_to_title(str_trim(sign))) |>
   left_join(entry_sentiment, by = c("sign", "date")) |>
   drop_na(entry_sentiment) |>
   left_join(zodiac_meta, by = "sign") |>
-  # horoscopes already had element.x from earlier join — keep it, drop duplicate
+  
   rename(
     element       = element.x,
     modality      = modality.x,
@@ -451,23 +443,19 @@ sentiment_per_entry <- horoscopes |>
     ruling_planet = ruling_planet.x
   ) |>
   select(-ends_with(".y")) |>
-  # Signs ordered so Fire is TOP, Water is BOTTOM on the plot
-  # rev() flips them so ggridges draws Fire at top
   mutate(
     sign = factor(sign, levels = rev(c(
-      "Aries","Leo","Sagittarius",       # Fire   — rows 10,11,12
-      "Taurus","Virgo","Capricorn",      # Earth  — rows 7,8,9
-      "Gemini","Libra","Aquarius",       # Air    — rows 4,5,6
-      "Cancer","Scorpio","Pisces"        # Water  — rows 1,2,3
+      "Aries","Leo","Sagittarius",       # Fire   rows 10,11,12
+      "Taurus","Virgo","Capricorn",      # Earth rows 7,8,9
+      "Gemini","Libra","Aquarius",       # Air  rows 4,5,6
+      "Cancer","Scorpio","Pisces"        # Water rows 1,2,3
     )))
   )
 
-# Medians for annotation dots
 sign_medians <- sentiment_per_entry |>
   group_by(sign, element) |>
   summarise(med = median(entry_sentiment, na.rm = TRUE), .groups = "drop")
 
-# Verify everything looks right before plotting
 cat("Element labels check:\n")
 sign_medians |> select(sign, element, med) |> print(n = 12)
 ```
@@ -571,7 +559,7 @@ Instead, every single ridge looks like a copy of the one above it just in a diff
 The most "negative" sign Cancer at 1.15 has a curve that is virtually indistinguishable from the most "positive" sign Leo at 1.30. If you removed the labels and the colors, you could not tell which ridge belonged to which sign. Fire signs do not burn hotter. Water signs do not run deeper. They all just... float at 1.25, give or take, forever.
 The title of this plot is not an exaggeration. Every sign genuinely feels the same.
 
-```{r, echo = FALSE}
+```{r}
 #| label: distribution-stats
 
 sentiment_per_entry |>
