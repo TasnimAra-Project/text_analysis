@@ -274,7 +274,53 @@ No sign gets warned of hardship. No sign gets told things will be genuinely diff
 So if you were hoping astrology would expose one zodiac sign as cursed, sorry. The data says everyone is fine. Suspiciously fine. The cosmos, it turns out, has the emotional range of a motivational poster that says “You’ve got this” in cursive.
 
 
+### Visualization 2: Every Sign Feels the Same
+Before the ridgeline plot enters the chat, we need to look at the table above. It shows the median daily sentiment score for each of the 12 zodiac signs, grouped by element. And honestly, the numbers are so similar they look like they were all afraid to be different.
 
+```{r, include = FALSE}
+
+#| label: ridgeline-prep
+
+# Compute per-entry (per horoscope row) sentiment score
+entry_sentiment <- horoscope_tokens |>
+  inner_join(get_sentiments("afinn"), by = "word") |>
+  group_by(sign, date) |>
+  summarise(entry_sentiment = mean(value), .groups = "drop")
+
+# Join back to main data — clean up duplicate columns from earlier zodiac_meta join
+sentiment_per_entry <- horoscopes |>
+  mutate(sign = str_to_title(str_trim(sign))) |>
+  left_join(entry_sentiment, by = c("sign", "date")) |>
+  drop_na(entry_sentiment) |>
+  left_join(zodiac_meta, by = "sign") |>
+  # horoscopes already had element.x from earlier join — keep it, drop duplicate
+  rename(
+    element       = element.x,
+    modality      = modality.x,
+    sign_color    = sign_color.x,
+    ruling_planet = ruling_planet.x
+  ) |>
+  select(-ends_with(".y")) |>
+  # Signs ordered so Fire is TOP, Water is BOTTOM on the plot
+  # rev() flips them so ggridges draws Fire at top
+  mutate(
+    sign = factor(sign, levels = rev(c(
+      "Aries","Leo","Sagittarius",       # Fire   — rows 10,11,12
+      "Taurus","Virgo","Capricorn",      # Earth  — rows 7,8,9
+      "Gemini","Libra","Aquarius",       # Air    — rows 4,5,6
+      "Cancer","Scorpio","Pisces"        # Water  — rows 1,2,3
+    )))
+  )
+
+# Medians for annotation dots
+sign_medians <- sentiment_per_entry |>
+  group_by(sign, element) |>
+  summarise(med = median(entry_sentiment, na.rm = TRUE), .groups = "drop")
+
+# Verify everything looks right before plotting
+cat("Element labels check:\n")
+sign_medians |> select(sign, element, med) |> print(n = 12)
+```
 
 
 
