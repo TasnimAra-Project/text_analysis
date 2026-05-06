@@ -471,7 +471,9 @@ cat("Element labels check:\n")
 sign_medians |> select(sign, element, med) |> print(n = 12)
 ```
 
-
+Every single sign sits between 1.15 and 1.30. Water signs, Air signs, Earth signs, Fire signs all of them are within 0.15 points of each other. Cancer is the lowest at 1.15, and both Leo and Virgo tie for the highest at 1.30. The gap between the most negative sign and the most positive sign in the entire zodiac is smaller than the difference between “good” and “sure, I guess.” But medians only tell part of the story. Maybe some signs are hiding more drama underneath. Maybe Scorpio has a darker emotional range. Maybe Leo is more consistently positive. Maybe Pisces is quietly going through it in the background.
+That is exactly what the ridgeline plot in the next section is designed to show not just the average, but the full shape of every sign’s emotional distribution across all its horoscopes. If any sign has a genuinely different cosmic personality, it should show up as a different shaped curve. A sign that gets more doom should lean left. A sign that gets nonstop positivity should lean right. A sign with wild inconsistency should spread out.
+Spoiler: the zodiac had one job, and apparently that job was to make every sign feel almost exactly the same. But let the plot expose it.
 
 
 
